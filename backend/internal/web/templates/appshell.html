@@ -1,0 +1,45 @@
+<!-- C-01 AppShell 片段形态（骨架必需文件之一）
+     用途：E-01 的整页渲染请用 layout.html；本文件是 C-01 的「片段形态」，供
+           hx-swap="outerHTML" 整壳替换、Golden 回归与结构核对使用。
+     约束：不含文档级标签、不重复引入 CSS/JS、无内联脚本标签、无外部 URL。
+     meta csrf-token 由 layout.html 的文档头部统一注入（DEC-03），本片段不重复注入。
+     4 个固定挂载点全部位于 #main 之外。 -->
+<div id="appshell" class="wb-app" data-wb-appshell>
+  <div id="warning-banner" class="wb-banner" role="alert">
+    <span class="wb-banner__icon" aria-hidden="true">&#9888;</span>
+    <span data-i18n="TXT.WARN_NO_AUTH">未启用认证，仅限本机可信环境使用</span>
+  </div>
+
+  <details id="probe-notice" class="wb-notice" open>
+    <summary>
+      <span class="wb-notice__icon" aria-hidden="true">&#9432;</span>
+      <span data-i18n="TXT.PROBE_NOTICE">当前仅检测 TCP 端口连通性，不代表 IPMI/Redfish 服务可用或凭据正确。IPMI 常用 UDP/623，TCP 探测结果仅供参考。</span>
+    </summary>
+    <div class="wb-notice__body"><span class="wb-mono">EX-29</span></div>
+  </details>
+
+  <nav class="wb-nav" aria-label="主导航">
+    <span class="wb-nav__brand">带外服务器管理工具</span>
+    <span class="wb-nav__links">
+      <a class="wb-nav__link{{if eq .ActiveNav "assets"}} wb-nav__link--active{{end}}" href="/assets" hx-get="/assets" hx-target="#main" hx-swap="innerHTML" hx-push-url="true" data-i18n="TXT.NAV_ASSETS">资产管理</a>
+      <a class="wb-nav__link{{if eq .ActiveNav "pxe-config"}} wb-nav__link--active{{end}}" href="/pxe-config" hx-get="/pxe-config" hx-target="#main" hx-swap="innerHTML" hx-push-url="true">装机模板</a>
+      <a class="wb-nav__link{{if eq .ActiveNav "pxe"}} wb-nav__link--active{{end}}" href="/pxe" hx-get="/pxe" hx-target="#main" hx-swap="innerHTML" hx-push-url="true">装机服务</a>
+      <a class="wb-nav__link{{if eq .ActiveNav "batch"}} wb-nav__link--active{{end}}" href="/batch" hx-get="/batch" hx-target="#main" hx-swap="innerHTML" hx-push-url="true">批量编排</a>
+      <a class="wb-nav__link{{if eq .ActiveNav "profile"}} wb-nav__link--active{{end}}" href="/profile" hx-get="/profile" hx-target="#main" hx-swap="innerHTML" hx-push-url="true">厂商 Profile</a>
+      <a class="wb-nav__link{{if eq .ActiveNav "audit"}} wb-nav__link--active{{end}}" href="/audit" hx-get="/audit" hx-target="#main" hx-swap="innerHTML" hx-push-url="true">审计日志</a>
+    </span>
+    <span class="wb-nav__spacer"></span>
+    <span class="wb-nav__bind wb-mono" data-i18n="TXT.BIND_LOCAL">127.0.0.1:8080 · 本机</span>
+  </nav>
+
+  <div class="wb-container">
+    <main id="main" class="wb-main">{{if .Content}}{{.Content}}{{end}}</main>
+  </div>
+
+  <footer class="wb-footer">v{{.Version}} · 仅本机运行</footer>
+
+  <div id="form-slot" class="wb-slot"></div>
+  <div id="dialog-slot" class="wb-slot"></div>
+  <div id="import-report" class="wb-slot"></div>
+  <div id="toast-stack" class="wb-toast-stack" aria-live="polite" aria-atomic="false"></div>
+</div>

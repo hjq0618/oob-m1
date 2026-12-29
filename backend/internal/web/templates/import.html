@@ -1,0 +1,13 @@
+<!-- P-04 CSV 导入整页 / E-13（UI §3.5）｜唯一根 id="page-import"，由 #main 以 innerHTML 承载
+     .PanelHTML = 已渲染的 import_panel 片段（template.HTML）。
+     ★ 结果报告 #import-report 是 AppShell 的固定挂载点，位于 #main 之外，本页绝不重复定义，
+       否则整页 hx-get 会覆盖报告与 Toast。报告由服务端 HX-Retarget 到该挂载点。 -->
+<section id="page-import" class="wb-page">
+  <div class="wb-page__head">
+    <div>
+      <h1 class="wb-page__title">CSV 批量导入</h1>
+      <p class="wb-page__subtitle">按固定表头上传 CSV 文件</p>
+    </div>
+  </div>
+  {{if .PanelHTML}}{{.PanelHTML}}{{end}}
+</section>

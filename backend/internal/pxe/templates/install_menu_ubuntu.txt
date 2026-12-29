@@ -1,0 +1,69 @@
+#!ipxe
+# OOB-M1 Ubuntu autoinstall 引导菜单（随包生成，纯文本）。
+# 本菜单走 Ubuntu Live Server ISO 的 casper + cloud-init autoinstall 通道。
+# 关键参数形如：
+#   <网络参数> cloud-config-url=/dev/null url=<ISO 的 HTTP URL> autoinstall
+#   ds=nocloud-net;s=<user-data 所在 URL>/
+# 注意：这与 RHEL 系不同——casper 不吃 dracut 的 inst.repo / inst.stage2，
+# cloud-init 的 NoCloud(net) 数据源需要服务端同时提供 user-data 与 meta-data，
+# 由 PrepareInstall 在 answer/<stem>/user-data 与 answer/<stem>/meta-data 下生成，
+# 并在 manifest 中登记这两个 datasource URL。
+#
+# 网络参数：完全 DHCP 时注入 ip=dhcp；off/静态时注入 Ubuntu 网卡参数。
+# 若现场是 DHCP 而 casper 找不到 url= 指向的 ISO，安装会在 Live 阶段卡住。
+# IMGARGS_NET 由后端按 DHCP 模式注入：为 ip=dhcp 时不覆盖 dracut 的默认行为。
+#
+# 关于 iPXE 的 imgargs 与分号：
+#   cloud-init 的 ds=nocloud-net;s=... 里含有分号，iPXE 的命令行解析对 ; 敏感，
+#   历史上的做法是在 iPXE 层用 \; 转义，最终内核 /proc/cmdline 里只剩 "\;s=..."。
+#   若这里手改成裸分号，cloud-init 会解析不到 user-data，安装会退回交互安装。
+#
+# 所有 / 、： 等字符都只出现在已校验的组件里（substitute 之前由 ipxeSafe 与
+# validateCompositeValue 校验 BASE_URL / KERNEL / INITRD / INSTALL_URL 及 ISO 复合字段）。
+#
+# 进入安装项后固定 5 秒倒计时，可按 Ctrl-B 进 shell 排查。
+:start
+menu OOB-M1 Ubuntu: @@OS_TYPE@@ @@OS_VERSION@@  mac ${net0/mac}  target @@TARGET_IP@@
+item --gap -- ------------------------------------------------
+item local          Boot from local disk (default, safe)
+item linux_install  Install Ubuntu @@OS_VERSION@@ (autoinstall) - ERASES TARGET DISK
+item shell          iPXE shell
+# --timeout 单位是 1/100 秒；3000 = 30 秒，300 = 3 秒，默认停在本机硬盘引导。
+choose --default local --timeout 3000 selected || goto local
+goto ${selected}
+
+:local
+# UEFI: sanboot only drives BIOS INT13 - hand back to firmware boot order.
+iseq ${platform} efi || goto local_bios
+exit
+:local_bios
+sanboot --drive 0x80 || exit
+
+:linux_install
+@@INSTALL_SOURCE_NOTE@@
+@@INSTALL_RAM_NOTE@@
+echo Starting in 5s - Ctrl-B for shell, power off to abort
+sleep 5
+kernel @@BASE_URL@@@@KERNEL@@
+initrd @@BASE_URL@@@@INITRD@@
+# autoinstall 有两条交付通道，优先级是「安装介质根」高于这里的 cloud-config：
+#   介质根 = repo/<sha12>/autoinstall.yaml，由服务端在每次 /pxe/install/once
+#   下发时按同一份答案同步生成（见 pxe/nfsrepo.go 的 writeRepoAutoinstall）。
+# 这里的 ds=nocloud-net 只是兜底（HTTP 通道）。现场不要手工改介质根那份，
+# 残留的旧答案会静默盖掉动态答案（曾因残留里的 set-name 把承载 NFS root 的
+# 网卡改名，安装当场停死）。
+imgargs vmlinuz @@IMGARGS_NET@@ cloud-config-url=/dev/null @@INSTALL_SOURCE_ARGS@@ autoinstall ds=nocloud-net;s=@@BASE_URL@@answer/@@STEM@@/
+boot || goto failed
+goto done
+
+:shell
+shell
+goto start
+
+:failed
+echo Boot failed: check install media and OOB-M1 service status.
+prompt Press any key to return to the menu... || goto start
+goto start
+
+:done
+exit

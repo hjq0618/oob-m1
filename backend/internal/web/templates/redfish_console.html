@@ -1,0 +1,85 @@
+<!-- C-RF-Console（M3 E-30）｜唯一根 id="redfish-console"
+     控台主区：资产标识 + 发现/电源/温度/日志/库存/虚拟介质/固件入口 + 结果挂载点。
+     凭据绝不可出现；仅 name / bmc_ip / protocol / 凭据是否设置。
+     写按钮一律 hx-post；高危写动作（断电/重启/复位/强制关 / 虚拟介质挂载卸载 / 固件升级）
+     首次 POST 返回二次确认（HX-Retarget:#dialog-slot），由服务端渲染 redfish_confirm.html。
+     csrf 由 app.js 经 X-CSRF-Token 头注入；csrf_token 隐藏字段随片段下发（DEC-03 双通道）。
+     #dialog-slot 等固定挂载点在 #main 之外（appshell），本片段不重复放置，避免重复 id。 -->
+<div id="redfish-console" class="wb-redfish-console">
+  <div class="wb-redfish-head">
+    <h2 class="wb-redfish-title">Redfish 控制台</h2>
+    <div class="wb-redfish-meta">
+      <span class="wb-readonly__value">{{.Name}}</span>
+      <span class="wb-mono">{{.BmcIP}}</span>
+      <span class="wb-badge wb-badge--info">{{.Protocol}}</span>
+      <span class="wb-badge{{if .HasCredential}} wb-badge--success{{else}} wb-badge--neutral{{end}}">{{if .HasCredential}}已配置凭据{{else}}未配置凭据{{end}}</span>
+    </div>
+  </div>
+
+  <input type="hidden" id="redfish-console-csrf" name="csrf_token" value="{{.CSRFToken}}">
+
+  {{if not .HasCredential}}
+  <div class="wb-notice wb-notice--warn">该资产尚未配置完整凭据（账号或口令缺失），发现/电源/温度/日志/库存/虚拟介质/固件操作将在提交后返回提示。</div>
+  {{end}}
+
+  <section class="wb-redfish-section">
+    <h3 class="wb-redfish-section__title">自动发现</h3>
+    <div class="wb-toolbar">
+      <button type="button" class="wb-btn" hx-post="/assets/{{.AssetID}}/redfish/discover" hx-target="#redfish-tree" hx-swap="innerHTML" data-wb-submit>开始发现</button>
+    </div>
+    <div id="redfish-tree" class="wb-redfish-region"></div>
+  </section>
+
+  <section class="wb-redfish-section">
+    <h3 class="wb-redfish-section__title">电源控制</h3>
+    <div class="wb-toolbar">
+      <button type="button" class="wb-btn" hx-post="/assets/{{.AssetID}}/redfish/power" hx-vals='{"action":"on"}' hx-target="#redfish-power" hx-swap="innerHTML" data-wb-submit>开机</button>
+      <button type="button" class="wb-btn" hx-post="/assets/{{.AssetID}}/redfish/power" hx-vals='{"action":"soft"}' hx-target="#redfish-power" hx-swap="innerHTML" data-wb-submit>软关机</button>
+      <button type="button" class="wb-btn wb-btn--danger" hx-post="/assets/{{.AssetID}}/redfish/power" hx-vals='{"action":"off"}' data-wb-confirm="断电会立即切断服务器电源，可能造成数据丢失。确认执行断电？" hx-target="#redfish-power" hx-swap="innerHTML" data-wb-submit>断电</button>
+      <button type="button" class="wb-btn wb-btn--danger" hx-post="/assets/{{.AssetID}}/redfish/power" hx-vals='{"action":"cycle"}' data-wb-confirm="重启会断电再上电，未保存数据会丢失。确认执行重启？" hx-target="#redfish-power" hx-swap="innerHTML" data-wb-submit>重启（断电再上电）</button>
+      <button type="button" class="wb-btn wb-btn--danger" hx-post="/assets/{{.AssetID}}/redfish/power" hx-vals='{"action":"reset"}' data-wb-confirm="硬复位会立即重启服务器。确认执行硬复位？" hx-target="#redfish-power" hx-swap="innerHTML" data-wb-submit>硬复位</button>
+      <button type="button" class="wb-btn wb-btn--danger" hx-post="/assets/{{.AssetID}}/redfish/power" hx-vals='{"action":"forceoff"}' data-wb-confirm="强制断电不做系统关机流程，可能损坏文件系统。确认执行强制断电？" hx-target="#redfish-power" hx-swap="innerHTML" data-wb-submit>强制断电</button>
+    </div>
+    <div id="redfish-power" class="wb-redfish-region" role="status"></div>
+  </section>
+
+  <section class="wb-redfish-section">
+    <h3 class="wb-redfish-section__title">电源状态 / 温度 / 健康</h3>
+    <div class="wb-toolbar">
+      <button type="button" class="wb-btn" hx-post="/assets/{{.AssetID}}/redfish/thermal" hx-target="#redfish-thermal" hx-swap="innerHTML" data-wb-submit>读取温度健康</button>
+    </div>
+    <div id="redfish-thermal" class="wb-redfish-region"></div>
+  </section>
+
+  <section class="wb-redfish-section">
+    <h3 class="wb-redfish-section__title">事件日志</h3>
+    <div class="wb-toolbar">
+      <button type="button" class="wb-btn" hx-post="/assets/{{.AssetID}}/redfish/logs" hx-target="#redfish-logs" hx-swap="innerHTML" data-wb-submit>读取日志</button>
+    </div>
+    <div id="redfish-logs" class="wb-redfish-region"></div>
+  </section>
+
+  <section class="wb-redfish-section">
+    <h3 class="wb-redfish-section__title">硬件库存</h3>
+    <div class="wb-toolbar">
+      <button type="button" class="wb-btn" hx-post="/assets/{{.AssetID}}/redfish/inventory" hx-target="#redfish-inventory" hx-swap="innerHTML" data-wb-submit>清点库存</button>
+    </div>
+    <div id="redfish-inventory" class="wb-redfish-region"></div>
+  </section>
+
+  <section class="wb-redfish-section">
+    <h3 class="wb-redfish-section__title">虚拟介质</h3>
+    <div class="wb-toolbar">
+      <button type="button" class="wb-btn" hx-post="/assets/{{.AssetID}}/redfish/vmedia/status" hx-target="#redfish-vmedia" hx-swap="innerHTML" data-wb-submit>加载虚拟介质</button>
+    </div>
+    <div id="redfish-vmedia" class="wb-redfish-region"></div>
+  </section>
+
+  <section class="wb-redfish-section">
+    <h3 class="wb-redfish-section__title">固件</h3>
+    <div class="wb-toolbar">
+      <button type="button" class="wb-btn" hx-post="/assets/{{.AssetID}}/redfish/firmware" hx-target="#redfish-firmware" hx-swap="innerHTML" data-wb-submit>读取固件清单</button>
+    </div>
+    <div id="redfish-firmware" class="wb-redfish-region"></div>
+  </section>
+</div>

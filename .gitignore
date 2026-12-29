@@ -1,0 +1,34 @@
+# ==== 仓库根（E:\project）忽略规则 ====
+
+# Go 工具链：本机自用，不入库
+/goroot/
+
+# 证据归档（65 MB）与镜像仓库：随交付单独存放
+/evidence.zip
+/E-镜像/
+
+# 后端构建产物 / 运行期数据 / 依赖下载缓存
+/backend/dist/
+/backend/data/
+/backend/*.exe
+/backend/*.zip
+/backend/*.db
+/backend/*.db-wal
+/backend/*.db-shm
+/backend/*.key
+/backend/*.log
+/backend/*.out.log*
+/backend/admin-password.txt
+/backend/tools/__pycache__/
+/backend/.tmp/
+
+# 入库资产的运行期垃圾（驱动库校验状态 / 软删目录）
+/backend/assets/**/.trash/
+/backend/assets/**/.verify.json
+
+# 编辑器 / 系统垃圾
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini
+*.swp

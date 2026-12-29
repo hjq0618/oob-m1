@@ -1,0 +1,54 @@
+<!-- C-PXE-Service（M4 E-51 / E-52 / E-53 结果片段）｜唯一根 id="pxe-service"
+     根 id 与 hx-target 同名，由后端 HX-Reswap: outerHTML 整体替换；模板侧不写 hx-swap。
+     状态 / DHCP 模式 / 监听摘要仅在本状态区展示，绝不插值进任何 Toast。
+     本片段含写按钮，重渲染时重新下发 csrf_token（DEC-03 表单兜底通道）。
+     启用总闸按钮随片段一起重下发：E-51/E-52/E-53 会整体替换本区域，按钮不可丢。 -->
+<div id="pxe-service" class="wb-pxe-region wb-stack">
+  <input type="hidden" id="pxe-service-csrf" name="csrf_token" value="{{.CSRFToken}}">
+
+  <section class="wb-pxe-section" id="pxe-preflight-box">
+    <h3 class="wb-pxe-section__title">运行预检</h3>
+    <div class="wb-toolbar">
+      <button type="button" class="wb-btn" id="pxe-preflight-btn">运行预检</button>
+      <span class="wb-pxe-hint">只读检查：GPL 引导器 / next_server / 当前 DHCP 模式 / 离线 DHCP 自检，不改配置、不启停服务。</span>
+    </div>
+    <div id="pxe-preflight-result" class="wb-pxe-detail"></div>
+    <div class="wb-pxe-detail">监听摘要：<span class="wb-mono">{{if .ListenerSummary}}{{.ListenerSummary}}{{else}}当前不监听任何 PXE 端口{{end}}</span></div>
+    {{if eq .DHCPMode "standalone"}}
+    <div class="wb-pxe-detail">DHCP 诊断（本次服务启动以来）：</div>
+    <div class="wb-pxe-detail">
+      {{range .Diagnostics}}{{if not .NotApplicable}}<span class="wb-mono">{{.Code}}={{.Count}}</span> {{end}}{{end}}
+    </div>
+    <div class="wb-pxe-detail">最近一次跳过：{{if .HasLastSkip}}<span class="wb-mono">{{.LastSkipReason}}</span>｜请求方 MAC 尾号：<span class="wb-mono">{{if .LastSkipReqMAC}}{{.LastSkipReqMAC}}{{else}}—{{end}}</span>｜占用方 MAC 尾号：<span class="wb-mono">{{if .LastSkipOccupantMAC}}{{.LastSkipOccupantMAC}}{{else}}—{{end}}</span>｜保留 IP：<span class="wb-mono">{{if .LastSkipReservedIP}}{{.LastSkipReservedIP}}{{else}}—{{end}}</span>｜<span class="wb-mono">{{.LastSkipAt}}</span>{{else}}无{{end}}</div>
+    {{end}}
+    <p class="wb-pxe-hint">准入是「会不会被装」的唯一凭证：没有登记准入就不应答（没有「全网放开」的旁路）。准入的登记、查看与增删统一在「一键装机 → ② 准入清单」，本页不再重复展示（删除会连带结束任务与清理产物）。</p>
+  </section>
+
+  <section class="wb-pxe-section" id="pxe-switch-box">
+    <h3 class="wb-pxe-section__title">服务开关</h3>
+    <div class="wb-pxe-summary">
+      <span class="wb-badge wb-pxe-status{{if eq .Status "运行中"}} wb-pxe-status--ok{{else if eq .Status "启动失败"}} wb-pxe-status--crit{{else if eq .Status "启用中"}} wb-pxe-status--warn{{else if eq .Status "停用中"}} wb-pxe-status--warn{{else}} wb-pxe-status--na{{end}}">{{if .Status}}{{.Status}}{{else}}已停用（默认）{{end}}</span>
+      <span class="wb-badge {{if .OptInEnabled}}wb-badge--success{{else}}wb-badge--neutral{{end}}">{{if .OptInEnabled}}总闸已开启{{else}}总闸未开启{{end}}</span>
+      <span class="wb-pxe-summary__text">DHCP 模式：<span class="wb-mono">{{if .DHCPMode}}{{.DHCPMode}}{{else}}off{{end}}</span></span>
+    </div>
+    {{if not .OptInEnabled}}
+    <p class="wb-pxe-hint">急停态（总闸关闭）：监听已停，但状态保留 —— 当前仍保留 <span class="wb-mono">{{.RetainedAdmission}}</span> 条准入、<span class="wb-mono">{{.RetainedTasks}}</span> 条活跃任务。重新开启总闸并启用服务后会继续上次的目标；要停监听并终止任务用「停用装机服务」（③④ 计划同样保留），要清空 ③④ 计划只能关闭工具（退出程序）。</p>
+    {{end}}
+    <div class="wb-toolbar">
+      {{if .OptInEnabled}}
+        <button type="button" class="wb-btn wb-btn--danger" hx-post="/pxe/service/optin" hx-target="#dialog-slot" hx-include="#pxe-service-csrf" hx-vals='{"on":"0"}' data-wb-submit>关闭启用总闸（急停）</button>
+      {{else}}
+        <button type="button" class="wb-btn" hx-post="/pxe/service/optin" hx-target="#dialog-slot" hx-include="#pxe-service-csrf" hx-vals='{"on":"1"}' data-wb-submit>开启启用总闸</button>
+      {{end}}
+      <button type="button" class="wb-btn wb-btn--danger" hx-post="/pxe/service/enable" hx-target="#dialog-slot" hx-include="#pxe-service-csrf" data-wb-submit>启用装机服务</button>
+      <button type="button" class="wb-btn" hx-post="/pxe/service/disable" hx-target="#dialog-slot" hx-include="#pxe-service-csrf" data-wb-submit>停用装机服务（收工）</button>
+      <button type="button" class="wb-btn" hx-post="/pxe/service/status" hx-target="#pxe-service" hx-include="#pxe-service-csrf" data-wb-submit>刷新状态</button>
+    </div>
+    <p class="wb-pxe-hint">启用与停用均需二次确认。<strong>停用 = 停监听 + 终止在跑任务</strong>（删除各台「本次」产物、归还地址），<strong>准入清单全保留</strong>，下次启用仍按原清单应答；关总闸 = 急停（只停监听、状态与产物保留）。主 Web 监听地址不可修改。准入只由「一键装机 → 准入清单」增删。</p>
+    {{if .LastStartError}}<p class="wb-pxe-hint">最近一次启动失败原因：<span class="wb-mono">{{.LastStartError}}</span></p>{{end}}
+    {{if eq .DHCPMode "standalone"}}<p class="wb-pxe-hint">standalone 模式请确认监听在标准 67/69 端口：Windows 绑定 UDP 67/69 不需要管理员权限；当前 VMware VMnetDHCP 服务虽在运行但 UDP/67 实测空闲、VMnet1 本地 DHCP 已关闭，VMnet1 上没有外部 DHCP 兜底，必须由本工具自己分配 IP；若之后打开 VMnet1 的 VMware DHCP 会占用 UDP 67 并与本工具冲突导致启动失败（T-71），二者只能择一；如被拦截请检查 Windows 防火墙 UDP 67/68/69 入站规则。</p>{{end}}
+  </section>
+
+</div>
+
+

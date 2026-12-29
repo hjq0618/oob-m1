@@ -1,0 +1,22 @@
+<!-- C-RF-Logs（M3 事件日志）｜唯一根 id="redfish-logs"
+     行 = ID / 严重级（OK 灰 / Warning 黄 / Critical 红）/ 时间 / 消息。
+     Message 为 BMC 原文，仅由模板变量渲染，html/template 自动转义防 XSS。 -->
+<div id="redfish-logs" class="wb-redfish-region">
+  <table class="wb-table">
+    <thead>
+      <tr><th>ID</th><th>严重级</th><th>时间</th><th>消息</th></tr>
+    </thead>
+    <tbody>
+      {{range .Result.Entries}}
+      <tr>
+        <td class="wb-mono">{{.ID}}</td>
+        <td><span class="wb-badge wb-badge--{{if eq .Severity "OK"}}neutral{{else if eq .Severity "Warning"}}warning{{else if eq .Severity "Critical"}}danger{{else}}neutral{{end}}">{{.Severity}}</span></td>
+        <td class="wb-mono">{{.Created}}</td>
+        <td class="wb-redfish-log-msg">{{.Message}}</td>
+      </tr>
+      {{else}}
+      <tr><td colspan="4" class="wb-empty">暂无日志条目</td></tr>
+      {{end}}
+    </tbody>
+  </table>
+</div>

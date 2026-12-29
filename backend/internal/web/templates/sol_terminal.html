@@ -1,0 +1,32 @@
+<!-- C-IPMI-SOL（M2 E-23/24/26）｜唯一根 id="sol-terminal"
+     激活态（Closed=false）：data-wb-sol-stream 标记 SSE 目标，app.js 据此建立
+     EventSource 并把 BMC 串口回显追加到 #sol-output（textContent，避免 XSS）。
+     按键区：文本输入（回车发送）+ 受控转义序列（CR / Ctrl-C / Esc）；关闭为 hx-post。
+     关闭态（Closed=true）：仅展示「已关闭」+ 重新开启入口；无 SSE、无输入区。
+     本片段绝不承载本工具凭据；仅承载 BMC 串口回显（经 SSE 推回）。 -->
+<div id="sol-terminal" class="wb-sol-region"{{if not .Closed}} data-wb-sol-stream="{{.StreamURL}}"{{end}}>
+  <div class="wb-sol-bar">
+    <span class="wb-sol-title">SOL 串口控制台</span>
+    {{if .Closed}}
+    <span class="wb-badge wb-badge--neutral">已关闭</span>
+    {{else}}
+    <span class="wb-badge wb-badge--success">已连接</span>
+    <span class="wb-mono wb-sol-session">{{.SessionID}}</span>
+    {{end}}
+  </div>
+
+  {{if not .Closed}}
+  <pre id="sol-output" class="wb-terminal" aria-live="polite" aria-label="SOL 输出"></pre>
+  <form class="wb-sol-input" hx-post="/assets/{{.AssetID}}/ipmi/sol/input" hx-target="#sol-terminal" hx-swap="none" data-wb-busy-region>
+    <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+    <input type="text" name="key" class="wb-input" placeholder="输入按键，回车发送" aria-label="SOL 输入" autocomplete="off">
+    <button type="submit" class="wb-btn" data-wb-submit><span data-wb-label>发送</span></button>
+    <button type="button" class="wb-btn wb-btn--sm" hx-post="/assets/{{.AssetID}}/ipmi/sol/input" hx-target="#sol-terminal" hx-swap="none" hx-vals='{"key":"CR"}' data-wb-submit>回车</button>
+    <button type="button" class="wb-btn wb-btn--sm" hx-post="/assets/{{.AssetID}}/ipmi/sol/input" hx-target="#sol-terminal" hx-swap="none" hx-vals='{"key":"C-c"}' data-wb-submit>Ctrl-C</button>
+    <button type="button" class="wb-btn wb-btn--sm" hx-post="/assets/{{.AssetID}}/ipmi/sol/input" hx-target="#sol-terminal" hx-swap="none" hx-vals='{"key":"ESC"}' data-wb-submit>Esc</button>
+    <button type="button" class="wb-btn wb-btn--sm wb-btn--danger" hx-post="/assets/{{.AssetID}}/ipmi/sol/stop" hx-target="#sol-terminal" hx-swap="innerHTML" data-wb-submit>关闭</button>
+  </form>
+  {{else}}
+  <div class="wb-sol-closed">SOL 会话已关闭。可点击「开启 SOL」重新连接。</div>
+  {{end}}
+</div>

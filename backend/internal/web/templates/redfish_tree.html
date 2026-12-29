@@ -1,0 +1,58 @@
+<!-- C-RF-Tree（M3 发现结果）｜唯一根 id="redfish-tree"
+     只读视图：Redfish 版本 + Systems / Chassis / Managers 三个资源集合。
+     仅展示资源名与 OData 路径，绝不回显凭据 / 账号 / 口令 / 密文。
+     BMC 返回的字符串一律由模板变量渲染，html/template 自动转义。 -->
+<div id="redfish-tree" class="wb-redfish-region">
+  <div class="wb-redfish-meta-line">Redfish 版本：<span class="wb-mono">{{.Result.RedfishVersion}}</span></div>
+
+  <div class="wb-redfish-tree__group">
+    <h4 class="wb-redfish-tree__title">系统（Systems）</h4>
+    <table class="wb-table">
+      <thead><tr><th>名称</th><th>OData ID</th></tr></thead>
+      <tbody>
+        {{range .Result.Systems}}
+        <tr>
+          <td>{{.Name}}</td>
+          <td class="wb-mono">{{.ODataID}}</td>
+        </tr>
+        {{else}}
+        <tr><td colspan="2" class="wb-empty">暂无系统资源</td></tr>
+        {{end}}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="wb-redfish-tree__group">
+    <h4 class="wb-redfish-tree__title">机箱（Chassis）</h4>
+    <table class="wb-table">
+      <thead><tr><th>名称</th><th>OData ID</th></tr></thead>
+      <tbody>
+        {{range .Result.Chassis}}
+        <tr>
+          <td>{{.Name}}</td>
+          <td class="wb-mono">{{.ODataID}}</td>
+        </tr>
+        {{else}}
+        <tr><td colspan="2" class="wb-empty">暂无机箱资源</td></tr>
+        {{end}}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="wb-redfish-tree__group">
+    <h4 class="wb-redfish-tree__title">管理器（Managers）</h4>
+    <table class="wb-table">
+      <thead><tr><th>名称</th><th>OData ID</th></tr></thead>
+      <tbody>
+        {{range .Result.Managers}}
+        <tr>
+          <td>{{.Name}}</td>
+          <td class="wb-mono">{{.ODataID}}</td>
+        </tr>
+        {{else}}
+        <tr><td colspan="2" class="wb-empty">暂无管理器资源</td></tr>
+        {{end}}
+      </tbody>
+    </table>
+  </div>
+</div>

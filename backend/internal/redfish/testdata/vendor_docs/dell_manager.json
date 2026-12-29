@@ -1,0 +1,19 @@
+{
+  "_source": "Dell 官方与 iDRAC 生态文档一致：虚拟介质实例路径为 /redfish/v1/Managers/iDRAC.Embedded.1/VirtualMedia/CD（Id=CD，MediaTypes=[CD,DVD]），另有 RemovableDisk 实例；InsertMedia 动作挂在 .../VirtualMedia/CD/Actions/VirtualMedia.InsertMedia。Dell 支持站点故障排查文档与 iDRAC Terraform 资源均使用该 Managers 侧路径。",
+  "_doc_kind": "manager",
+  "payload": {
+    "@odata.id": "/redfish/v1/Managers/iDRAC.Embedded.1",
+    "@odata.type": "#Manager.v1_8_0.Manager",
+    "Id": "iDRAC.Embedded.1",
+    "Name": "Manager",
+    "ManagerType": "BMC",
+    "FirmwareVersion": "5.10.50",
+    "Model": "iDRAC9",
+    "Manufacturer": "Dell Inc.",
+    "Oem": {
+      "Dell": {
+        "Manager": { "DellManagerVersion": "9" }
+      }
+    }
+  }
+}

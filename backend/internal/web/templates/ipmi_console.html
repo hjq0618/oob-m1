@@ -1,0 +1,58 @@
+<!-- C-IPMI-Console（M2 E-20）｜唯一根 id="ipmi-console"
+     控台主区：资产标识 + 电源/传感器/SOL/FRU 入口 + 结果挂载点。
+     凭据绝不可出现在本片段（仅 name / bmc_ip / protocol / 凭据是否设置）。
+     写按钮一律 hx-post；高危电源动作（断电/重启/复位）由服务端二次确认（E-21）。
+     csrf 由 app.js 经 X-CSRF-Token 头注入；原生确认对话框自带 csrf_token 隐藏字段。 -->
+<div id="ipmi-console" class="wb-ipmi-console">
+  <div class="wb-ipmi-head">
+    <h2 class="wb-ipmi-title">IPMI 控制台</h2>
+    <div class="wb-ipmi-meta">
+      <span class="wb-readonly__value">{{.Name}}</span>
+      <span class="wb-mono">{{.BmcIP}}</span>
+      <span class="wb-badge wb-badge--info">{{.Protocol}}</span>
+      <span class="wb-badge{{if .HasCredential}} wb-badge--success{{else}} wb-badge--neutral{{end}}">{{if .HasCredential}}已配置凭据{{else}}未配置凭据{{end}}</span>
+    </div>
+  </div>
+
+  {{if not .HasCredential}}
+  <div class="wb-notice wb-notice--warn">该资产尚未配置完整凭据（账号或口令缺失），电源/传感器/SOL/FRU 操作将在提交后返回提示。</div>
+  {{end}}
+
+  <section class="wb-ipmi-section">
+    <h3 class="wb-ipmi-section__title">电源控制</h3>
+    <div class="wb-toolbar">
+      <button type="button" class="wb-btn" hx-post="/assets/{{.AssetID}}/ipmi/power" hx-vals='{"action":"on"}' hx-target="#ipmi-result" hx-swap="innerHTML" data-wb-submit>开机</button>
+      <button type="button" class="wb-btn" hx-post="/assets/{{.AssetID}}/ipmi/power" hx-vals='{"action":"soft"}' hx-target="#ipmi-result" hx-swap="innerHTML" data-wb-submit>软关机</button>
+      <button type="button" class="wb-btn wb-btn--danger" hx-post="/assets/{{.AssetID}}/ipmi/power" hx-vals='{"action":"off"}' data-wb-confirm="断电会立即切断服务器电源，可能造成数据丢失。确认执行断电？" hx-target="#ipmi-result" hx-swap="innerHTML" data-wb-submit>断电</button>
+      <button type="button" class="wb-btn wb-btn--danger" hx-post="/assets/{{.AssetID}}/ipmi/power" hx-vals='{"action":"cycle"}' data-wb-confirm="重启会断电再上电，未保存数据会丢失。确认执行重启？" hx-target="#ipmi-result" hx-swap="innerHTML" data-wb-submit>重启（断电再上电）</button>
+      <button type="button" class="wb-btn wb-btn--danger" hx-post="/assets/{{.AssetID}}/ipmi/power" hx-vals='{"action":"reset"}' data-wb-confirm="硬复位会立即重启服务器。确认执行硬复位？" hx-target="#ipmi-result" hx-swap="innerHTML" data-wb-submit>硬复位</button>
+      <button type="button" class="wb-btn" hx-post="/assets/{{.AssetID}}/ipmi/power" hx-vals='{"action":"status"}' hx-target="#ipmi-result" hx-swap="innerHTML" data-wb-submit>查询电源状态</button>
+      <button type="button" class="wb-btn" hx-post="/assets/{{.AssetID}}/ipmi/boot/hdd" hx-target="#ipmi-result" hx-swap="innerHTML" data-wb-submit>下次硬盘启动</button>
+    </div>
+    <div id="ipmi-result" class="wb-ipmi-result" role="status"></div>
+  </section>
+
+  <section class="wb-ipmi-section">
+    <h3 class="wb-ipmi-section__title">传感器</h3>
+    <div class="wb-toolbar">
+      <button type="button" class="wb-btn" hx-post="/assets/{{.AssetID}}/ipmi/sensors" hx-target="#sensor-table" hx-swap="innerHTML" data-wb-submit>读取传感器</button>
+    </div>
+    <div id="sensor-table" class="wb-sensor-region"></div>
+  </section>
+
+  <section class="wb-ipmi-section">
+    <h3 class="wb-ipmi-section__title">SOL 串口控制台</h3>
+    <div class="wb-toolbar">
+      <button type="button" class="wb-btn" hx-post="/assets/{{.AssetID}}/ipmi/sol/start" hx-target="#sol-terminal" hx-swap="innerHTML" data-wb-submit>开启 SOL</button>
+    </div>
+    <div id="sol-terminal" class="wb-sol-region"></div>
+  </section>
+
+  <section class="wb-ipmi-section">
+    <h3 class="wb-ipmi-section__title">FRU 信息</h3>
+    <div class="wb-toolbar">
+      <button type="button" class="wb-btn" hx-post="/assets/{{.AssetID}}/ipmi/fru" hx-target="#fru-table" hx-swap="innerHTML" data-wb-submit>读取 FRU</button>
+    </div>
+    <div id="fru-table" class="wb-fru-region"></div>
+  </section>
+</div>

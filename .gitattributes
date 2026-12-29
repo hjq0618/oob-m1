@@ -1,0 +1,37 @@
+# 统一以 LF 入库：能力表比对、模板断言都是逐字节/逐行匹配，CRLF 会让测试失败
+* text=auto eol=lf
+
+# 二进制资源不做行尾处理
+*.zip   binary
+*.exe   binary
+*.efi   binary
+*.sys   binary
+*.dll   binary
+*.cat   binary
+*.din   binary
+*.udeb  binary
+*.wim   binary
+*.iso   binary
+*.img   binary
+*.png   binary
+*.jpg   binary
+*.gif   binary
+*.ico   binary
+*.gz    binary
+*.xz    binary
+*.zst   binary
+*.kpxe  binary
+*.tar   binary
+
+# Windows 脚本保留 CRLF（本质是文本，但按行解析的批处理更稳）
+*.bat   text eol=crlf
+*.cmd   text eol=crlf
+*.ps1   text eol=lf
+*.md    text eol=lf
+*.csv   text eol=lf
+*.go    text eol=lf
+*.txt   text eol=lf
+*.json  text eol=lf
+*.html  text eol=lf
+*.js    text eol=lf
+*.css   text eol=lf

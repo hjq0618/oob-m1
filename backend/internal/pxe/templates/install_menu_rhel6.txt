@@ -1,0 +1,51 @@
+#!ipxe
+# OOB-M1 generated boot menu for RHEL6-generation installers (Oracle Linux 6,
+# CentOS 6, RHEL 6). anaconda 13 loader recognises repo=/stage2=/ks= kernel
+# arguments only; inst.repo/inst.stage2/inst.ks were introduced later (RHEL7+).
+# Plain ASCII on purpose: iPXE chokes on non-ASCII bytes in scripts.
+:start
+menu OOB-M1: @@OS_TYPE@@ @@OS_VERSION@@  mac ${net0/mac}  target @@TARGET_IP@@
+item --gap -- ------------------------------------------------
+item local          Boot from local disk (default, safe)
+item linux_install  Install @@OS_TYPE@@ @@OS_VERSION@@ - ERASES TARGET DISK
+item shell          iPXE shell
+# timeout unit is 1/100 s: 3000 = 30 s.
+choose --default local --timeout 3000 selected || goto local
+goto ${selected}
+
+:local
+# UEFI: sanboot only drives BIOS INT13 - hand back to firmware boot order.
+iseq ${platform} efi || goto local_bios
+exit
+
+:local_bios
+sanboot --drive 0x80 || exit
+
+:linux_install
+@@INSTALL_SOURCE_NOTE@@
+echo Starting in 5s - Ctrl-B for shell, power off to abort
+sleep 5
+kernel @@BASE_URL@@@@KERNEL@@
+initrd @@BASE_URL@@@@INITRD@@
+# RHEL6 loader: repo points at the install tree root (repodata/ + Packages/),
+# stage2 must be the exact install.img URL, ks is the kickstart file.
+imgargs vmlinuz @@IMGARGS_NET@@ repo=@@INSTALL_URL@@ stage2=@@INSTALL_URL@@images/install.img @@KS_FLAG@@=@@BASE_URL@@@@ANSWER@@
+# UEFI: iPXE's EFI linux loader does not hand initrd over via boot_params.
+iseq ${platform} efi || goto boot_now
+imgargs vmlinuz @@IMGARGS_NET@@ repo=@@INSTALL_URL@@ stage2=@@INSTALL_URL@@images/install.img @@KS_FLAG@@=@@BASE_URL@@@@ANSWER@@ initrd=initrd.img
+
+:boot_now
+boot || goto failed
+goto done
+
+:shell
+shell
+goto start
+
+:failed
+echo Boot failed: check install media and OOB-M1 service status.
+prompt Press any key to return to the menu... || goto start
+goto start
+
+:done
+exit

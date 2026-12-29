@@ -1,0 +1,131 @@
+Package: ata-modules-6.1.0-39-amd64-di
+Source: linux-signed-amd64 (6.1.148+1)
+Version: 6.1.148-1
+Installed-Size: 834
+Maintainer: Debian Kernel Team <debian-kernel@lists.debian.org>
+Architecture: amd64
+Provides: ata-modules
+Depends: kernel-image-6.1.0-39-amd64-di, scsi-core-modules-6.1.0-39-amd64-di
+Description: ATA disk modules
+Built-Using: linux (= 6.1.148-1)
+Description-md5: 57077a1c6349ddf1316c330c5ef263b4
+Kernel-Version: 6.1.0-39-amd64
+Section: debian-installer
+Priority: optional
+Filename: pool/main/l/linux-signed-amd64/ata-modules-6.1.0-39-amd64-di_6.1.148-1_amd64.udeb
+Size: 145988
+MD5sum: e0e8c2f1e8aa1ba5bb04e1046190be7e
+SHA256: f6e810329666b84dfb88e2f4c8ef60ab1dcf7533d6967fb14df95918a524d79b
+
+Package: cdrom-core-modules-6.1.0-39-amd64-di
+Source: linux-signed-amd64 (6.1.148+1)
+Version: 6.1.148-1
+Installed-Size: 212
+Maintainer: Debian Kernel Team <debian-kernel@lists.debian.org>
+Architecture: amd64
+Provides: cdrom-core-modules
+Depends: kernel-image-6.1.0-39-amd64-di, scsi-core-modules-6.1.0-39-amd64-di
+Description: CDROM support
+Built-Using: linux (= 6.1.148-1)
+Description-md5: b9a534b0013222d1bd17f475c551a89d
+Kernel-Version: 6.1.0-39-amd64
+Section: debian-installer
+Priority: standard
+Filename: pool/main/l/linux-signed-amd64/cdrom-core-modules-6.1.0-39-amd64-di_6.1.148-1_amd64.udeb
+Size: 42544
+MD5sum: 905f70f5721bc006d9ac1da2c383a8b1
+SHA256: a9bc4b2a9449cf4d74d704500f789dabd7f91643679e299b41f1ac16fbc53b6d
+
+Package: crc-modules-6.1.0-39-amd64-di
+Source: linux-signed-amd64 (6.1.148+1)
+Version: 6.1.148-1
+Installed-Size: 80
+Maintainer: Debian Kernel Team <debian-kernel@lists.debian.org>
+Architecture: amd64
+Provides: crc-modules
+Depends: kernel-image-6.1.0-39-amd64-di
+Description: CRC modules
+Built-Using: linux (= 6.1.148-1)
+Description-md5: 57ba69f71e48793336fb89700f825f08
+Kernel-Version: 6.1.0-39-amd64
+Section: debian-installer
+Priority: optional
+Filename: pool/main/l/linux-signed-amd64/crc-modules-6.1.0-39-amd64-di_6.1.148-1_amd64.udeb
+Size: 13892
+MD5sum: a0bc11ae1aca3b1ae20473982d67525c
+SHA256: 2e14542b57bc8ffc93d91c84be181f158601584e71d7e595a3ec26b1f757945d
+
+Package: kernel-image-6.1.0-39-amd64-di
+Source: linux-signed-amd64 (6.1.148+1)
+Version: 6.1.148-1
+Installed-Size: 9921
+Maintainer: Debian Kernel Team <debian-kernel@lists.debian.org>
+Architecture: amd64
+Provides: kernel-image
+Description: Linux kernel image and core modules for the Debian installer
+Built-Using: linux (= 6.1.148-1)
+Description-md5: ef67d014234f605a7bae7acdb8e87188
+Kernel-Version: 6.1.0-39-amd64
+Section: debian-installer
+Priority: standard
+Filename: pool/main/l/linux-signed-amd64/kernel-image-6.1.0-39-amd64-di_6.1.148-1_amd64.udeb
+Size: 8490908
+MD5sum: 012706d08b91dfdf6231e94cc611a377
+SHA256: ab1d17095e895384578cee2746af0a0a170ef25a697b83471aada5c6eb3f7a65
+
+Package: sata-modules-6.1.0-39-amd64-di
+Source: linux-signed-amd64 (6.1.148+1)
+Version: 6.1.148-1
+Installed-Size: 1217
+Maintainer: Debian Kernel Team <debian-kernel@lists.debian.org>
+Architecture: amd64
+Provides: sata-modules
+Depends: kernel-image-6.1.0-39-amd64-di, scsi-core-modules-6.1.0-39-amd64-di, ata-modules-6.1.0-39-amd64-di
+Description: SATA drivers
+Built-Using: linux (= 6.1.148-1)
+Description-md5: 0615d00c9166fbcb342ecb5319a4a2c1
+Kernel-Version: 6.1.0-39-amd64
+Section: debian-installer
+Priority: standard
+Filename: pool/main/l/linux-signed-amd64/sata-modules-6.1.0-39-amd64-di_6.1.148-1_amd64.udeb
+Size: 169080
+MD5sum: 8d09b26cbfabc315f6f0ccff9bd3c574
+SHA256: d0faef27715bd1234bfbddfb4881bbce1024d9ce879f43e2cdb75ea4732931e7
+
+Package: scsi-core-modules-6.1.0-39-amd64-di
+Source: linux-signed-amd64 (6.1.148+1)
+Version: 6.1.148-1
+Installed-Size: 1207
+Maintainer: Debian Kernel Team <debian-kernel@lists.debian.org>
+Architecture: amd64
+Provides: scsi-core-modules
+Depends: kernel-image-6.1.0-39-amd64-di, crc-modules-6.1.0-39-amd64-di
+Description: Core SCSI subsystem
+Built-Using: linux (= 6.1.148-1)
+Description-md5: df796c2491c85d1c6d0c953166cd592e
+Kernel-Version: 6.1.0-39-amd64
+Section: debian-installer
+Priority: standard
+Filename: pool/main/l/linux-signed-amd64/scsi-core-modules-6.1.0-39-amd64-di_6.1.148-1_amd64.udeb
+Size: 201612
+MD5sum: 5777a29ada831e27dd552f9b038f2ae5
+SHA256: 1daead41ac4629d8815550c0ea17cb39ffa2ef0ea0e1c65b96f02bae59835545
+
+Package: scsi-modules-6.1.0-39-amd64-di
+Source: linux-signed-amd64 (6.1.148+1)
+Version: 6.1.148-1
+Installed-Size: 20530
+Maintainer: Debian Kernel Team <debian-kernel@lists.debian.org>
+Architecture: amd64
+Provides: scsi-modules
+Depends: kernel-image-6.1.0-39-amd64-di, scsi-core-modules-6.1.0-39-amd64-di, cdrom-core-modules-6.1.0-39-amd64-di, ata-modules-6.1.0-39-amd64-di
+Description: SCSI drivers
+Built-Using: linux (= 6.1.148-1)
+Description-md5: beccbc3b2149ccb5ebed1b6359e849f7
+Kernel-Version: 6.1.0-39-amd64
+Section: debian-installer
+Priority: standard
+Filename: pool/main/l/linux-signed-amd64/scsi-modules-6.1.0-39-amd64-di_6.1.148-1_amd64.udeb
+Size: 3687944
+MD5sum: 408c7f2462934fb2258e6142ddf99db0
+SHA256: 3695749548d8f879b54b312ef0e41e24b6b975dd60ae302b3253c160d97251ef

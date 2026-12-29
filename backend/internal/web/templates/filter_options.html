@@ -1,0 +1,20 @@
+<!-- 筛选项 OOB 片段｜唯一根 id="filter-options-oob"。仅由 successExtras()（写成功后随响应附带）使用；原 GET /ui/assets/filter-options 独立端点已下线。
+     ★ OOB 仅用于「新增 / 编辑 / 删除成功后连带刷新筛选项」，禁止承载主内容。
+     三个 select 用 hx-swap-oob="innerHTML:#目标" 就地替换对应 <select> 的 options，
+     分组 / 标签去重来自现有资产，协议固定枚举 [IPMI, Redfish]。
+     无任何写操作、无外部 URL、无内联脚本标签。 -->
+<div id="filter-options-oob" hidden>
+  <select id="filter-group" name="group" hx-swap-oob="innerHTML:#filter-group">
+    <option value="">全部</option>
+    {{with .Options}}{{range .Groups}}<option value="{{.}}">{{.}}</option>{{end}}{{end}}
+  </select>
+  <select id="filter-tag" name="tag" hx-swap-oob="innerHTML:#filter-tag">
+    <option value="">全部</option>
+    {{with .Options}}{{range .Tags}}<option value="{{.}}">{{.}}</option>{{end}}{{end}}
+  </select>
+  <select id="filter-protocol" name="protocol" hx-swap-oob="innerHTML:#filter-protocol">
+    <option value="">全部</option>
+    <option value="IPMI">IPMI</option>
+    <option value="Redfish">Redfish</option>
+  </select>
+</div>

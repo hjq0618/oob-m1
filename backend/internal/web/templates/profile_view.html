@@ -1,0 +1,30 @@
+<!-- E-71 单 Profile 视图（根 id="profile-view"）｜查看 + 删除 + OEM 预览。
+     绝不展示口令/密文；删除/预览均为高危写，仅 POST + CSRF。 -->
+<div id="profile-view" class="wb-card">
+  <h2 class="wb-card__title">{{.Profile.Name}}</h2>
+  <p>厂商：{{.Profile.Vendor}}</p>
+  <p>默认账号（提示）：{{.Profile.DefaultUsername}}</p>
+  <p>Redfish 基路径：{{.Profile.RedfishBasePath}}</p>
+  <p>OEM 命令：{{range .Profile.OEMCommands}}<code class="wb-mono">{{.}}</code> {{end}}</p>
+  {{if .Profile.Notes}}<p>备注：{{.Profile.Notes}}</p>{{end}}
+
+  <div class="wb-toolbar">
+    <form hx-post="/profile/{{.Profile.Name}}/delete" hx-target="#profile-list" hx-swap="outerHTML" hx-confirm="确认删除该 Profile？">
+      <input type="hidden" name="csrf_token" value="{{.Base.CSRFToken}}">
+      <button type="submit" class="wb-btn wb-btn--danger">删除</button>
+    </form>
+    <button type="button" class="wb-btn" data-wb-slot-close>关闭</button>
+  </div>
+
+  <!-- QA P1-8：补 method/action，htmx 不可用时也不会退化成 GET（令牌不进 URL）。 -->
+  <form method="post" action="/profile/{{.Profile.Name}}/oem/preview"
+        hx-post="/profile/{{.Profile.Name}}/oem/preview" hx-target="#profile-oem-slot" hx-swap="innerHTML">
+    <input type="hidden" name="csrf_token" value="{{.Base.CSRFToken}}">
+    <div class="wb-form__row">
+      <label class="wb-form__label">OEM 命令预览（不执行）</label>
+      <input class="wb-input" type="text" name="command" placeholder="仅字母、数字、下划线、连字符（1–64 位），如 ServerBoot">
+      <button type="submit" class="wb-btn">预览</button>
+    </div>
+  </form>
+  <div id="profile-oem-slot"></div>
+</div>

@@ -1,0 +1,59 @@
+<!-- C-PXE-Resources（M4 E-55 / E-56 结果片段）｜唯一根 id="pxe-resources"
+     根 id 与 hx-target 同名，由后端 HX-Reswap: outerHTML 整体替换；模板侧不写 hx-swap。
+     清单字段均经模板变量自动转义；expected_sha256 是校验和、非凭据，允许展示但不进 Toast。
+     缺失的 GPL 引导镜像按 T-77 口径内联标注「需自备，本工具不内嵌、不伪造」，不伪造就位状态。 -->
+<div id="pxe-resources" class="wb-pxe-region">
+  <input type="hidden" id="pxe-resources-csrf" name="csrf_token" value="{{.CSRFToken}}">
+  <div class="wb-toolbar">
+    <button type="button" class="wb-btn" hx-post="/pxe/resources" hx-target="#pxe-resources" hx-include="#pxe-resources-csrf" data-wb-submit>查看资源清单</button>
+    <button type="button" class="wb-btn wb-btn--primary" hx-post="/pxe/resources/verify" hx-target="#pxe-resources" hx-include="#pxe-resources-csrf" data-wb-submit>校验完整性</button>
+    <button type="button" class="wb-btn" hx-post="/pxe/resources/reseed" hx-target="#pxe-resources" hx-include="#pxe-resources-csrf" data-wb-submit>按随包目录重新就位</button>
+  </div>
+  {{if .VerifySummary}}<div class="wb-pxe-summary"><span class="wb-pxe-summary__text">{{.VerifySummary}}</span></div>{{end}}
+  {{if .FailedItems}}
+  <div class="wb-pxe-summary" data-wb-verify-failed>
+    <span class="wb-pxe-summary__text">校验未通过明细（共 {{len .FailedItems}} 项）：</span>
+    <ul class="wb-verify-failed-list">
+      {{range .FailedItems}}
+      <li><code class="wb-mono">{{.Name}}</code> <span class="wb-badge wb-badge--danger">{{if .VerifyStatus}}{{.VerifyStatus}}{{else}}缺失{{end}}</span> <span class="wb-pxe-summary__text">{{.Kind}}</span></li>
+      {{end}}
+    </ul>
+  </div>
+  {{end}}
+  {{if .ImportSummary}}<div class="wb-pxe-summary wb-pxe-summary--ok"><span class="wb-pxe-summary__text">{{.ImportSummary}}</span></div>{{end}}
+  <div class="wb-table-wrap">
+    <table class="wb-table">
+      <thead>
+        <tr>
+          <th>资源名</th>
+          <th>架构</th>
+          <th>版本</th>
+          <th>许可证</th>
+          <th>来源</th>
+          <th>类型</th>
+          <th>是否就位</th>
+          <th>校验状态</th>
+          <th>期望 SHA256</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{range .Items}}
+        <tr>
+          <td class="wb-mono">{{.Name}}</td>
+          <td>{{.Arch}}</td>
+          <td>{{.Version}}</td>
+          <td>{{.License}}</td>
+          <td>{{.Source}}</td>
+          <td>{{.Kind}}</td>
+          <td>{{if .Present}}<span class="wb-badge wb-badge--success">已就位</span>{{else}}<span class="wb-badge wb-badge--danger">缺失</span>{{end}}</td>
+          <td>{{if .VerifyStatus}}{{.VerifyStatus}}{{else}}未校验{{end}}</td>
+          <td class="wb-mono">{{.ExpectedSHA256}}</td>
+        </tr>
+        {{else}}
+        <tr><td colspan="9" class="wb-empty">资源清单为空或尚未加载</td></tr>
+        {{end}}
+      </tbody>
+    </table>
+  </div>
+  <p class="wb-pxe-hint">GPL 引导镜像（iPXE / wimboot）：安装包已在 gpl-assets/ 中附带，首次启动自动落盘并回填真实 SHA256；缺某个架构时可用下列官方地址下载后在此导入替换。校验通过不代表缺失项已就位。</p>
+</div>

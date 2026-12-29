@@ -1,0 +1,34 @@
+<!-- E-72/73/76 Profile 创建/编辑表单（根 id="profile-form"）｜CSRF 表单字段兜底通道。
+     仅白名单字段；default_username 仅为提示，绝不承载口令/密文。 -->
+<form id="profile-form" class="wb-form" hx-post="{{.FormAction}}" hx-target="#profile-list" hx-swap="outerHTML">
+  <input type="hidden" name="csrf_token" value="{{.Base.CSRFToken}}">
+  <h2 class="wb-form__section-title">{{if eq .Mode "edit"}}修改厂商 Profile{{else}}新建厂商 Profile{{end}}</h2>
+  <div class="wb-form__row">
+    <label class="wb-form__label">名称</label>
+    <input class="wb-input" type="text" name="name" value="{{.Name}}" required>
+  </div>
+  <div class="wb-form__row">
+    <label class="wb-form__label">厂商</label>
+    <input class="wb-input" type="text" name="vendor" value="{{.Vendor}}">
+  </div>
+  <div class="wb-form__row">
+    <label class="wb-form__label">默认账号（仅提示）</label>
+    <input class="wb-input" type="text" name="default_username" value="{{.DefaultUsername}}">
+  </div>
+  <div class="wb-form__row">
+    <label class="wb-form__label">Redfish 基路径</label>
+    <input class="wb-input" type="text" name="redfish_base_path" value="{{.RedfishBasePath}}">
+  </div>
+  <div class="wb-form__row">
+    <label class="wb-form__label">OEM 命令（每行一个，仅字母数字_-）</label>
+    <textarea class="wb-input" name="oem_commands">{{.OEMCommandsRaw}}</textarea>
+  </div>
+  <div class="wb-form__row">
+    <label class="wb-form__label">备注</label>
+    <textarea class="wb-input" name="notes">{{.Notes}}</textarea>
+  </div>
+  <div class="wb-toolbar">
+    <button type="submit" class="wb-btn wb-btn--primary">保存</button>
+    <button type="button" class="wb-btn" data-wb-slot-close>取消</button>
+  </div>
+</form>

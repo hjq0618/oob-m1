@@ -1,0 +1,31 @@
+<!-- C-RF-Firmware（M3 固件）｜唯一根 id="redfish-firmware"
+     固件清单（组件 / 版本 / 状态）+ 升级状态 + 触发升级表单（高危，服务端返回 #dialog-slot 二次确认）。
+     csrf_token 隐藏字段随片段下发（DEC-03 双通道），提交按钮带 data-wb-submit。
+     所有 BMC 返回字符串由模板变量自动转义渲染。 -->
+<div id="redfish-firmware" class="wb-redfish-region">
+  <div class="wb-redfish-meta-line">升级状态：<span class="wb-mono">{{.Result.UpdateStatus}}</span></div>
+  <table class="wb-table">
+    <thead>
+      <tr><th>组件</th><th>版本</th><th>状态</th></tr>
+    </thead>
+    <tbody>
+      {{range .Result.Inventory}}
+      <tr>
+        <td>{{.Name}}</td>
+        <td class="wb-mono">{{.Version}}</td>
+        <td><span class="wb-mono">{{.Status}}</span></td>
+      </tr>
+      {{else}}
+      <tr><td colspan="3" class="wb-empty">暂无固件清单</td></tr>
+      {{end}}
+    </tbody>
+  </table>
+  <form class="wb-redfish-form" method="post" action="/assets/{{.AssetID}}/redfish/firmware/update"
+        hx-post="/assets/{{.AssetID}}/redfish/firmware/update" hx-trigger="submit"
+        hx-target="#dialog-slot" hx-swap="innerHTML" data-wb-busy-region>
+    <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+    <label class="wb-field__label" for="redfish-fw-image">固件镜像 URI</label>
+    <input id="redfish-fw-image" class="wb-input" type="text" name="image_uri" placeholder="固件镜像 URI">
+    <button type="submit" class="wb-btn wb-btn--danger" data-wb-submit><span data-wb-label>触发升级</span></button>
+  </form>
+</div>

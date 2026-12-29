@@ -1,0 +1,30 @@
+<!-- E-03 统计片段（手动刷新，不轮询）｜唯一根 id="dashboard-stats"，innerHTML
+     ★ 仪表盘共 4 项统计（M-01）：资产总数、分组数、协议分布、探活状态聚合。
+     协议按 IPMI / Redfish 固定枚举补 0；探活按 可达 / 不可达 / 未探测 补 0。
+     数值用 --font-mono；条形用纯 CSS 档位 data-pct，避免内联 style。
+     术语严格用「可达 / 不可达 / 未探测」，禁止「在线 / 健康 / 服务可用」。 -->
+<div id="dashboard-stats" class="wb-stats" aria-live="polite">
+  <div class="wb-card wb-stat" id="stat-asset_count">
+    <div class="wb-stat__label">资产总数</div>
+    <div class="wb-stat__value wb-mono">{{.Total}}</div>
+  </div>
+  <div class="wb-card wb-stat" id="stat-group_count">
+    <div class="wb-stat__label">分组数</div>
+    <div class="wb-stat__value wb-mono">{{.GroupCount}}</div>
+  </div>
+  <div class="wb-card wb-stat" id="stat-protocol">
+    <div class="wb-stat__label">协议分布</div>
+    <div class="wb-stat__row"><span>IPMI</span><span class="wb-mono">{{.IPMICount}}</span></div>
+    <div class="wb-bar" role="img" aria-label="IPMI 占比"><div class="wb-bar__fill" data-pct="{{.IPMIPct10}}"></div></div>
+    <div class="wb-stat__row"><span>Redfish</span><span class="wb-mono">{{.RedfishCount}}</span></div>
+    <div class="wb-bar" role="img" aria-label="Redfish 占比"><div class="wb-bar__fill" data-pct="{{.RedfishPct10}}"></div></div>
+  </div>
+  <div class="wb-card wb-stat" id="stat-probe">
+    <div class="wb-stat__label">探活状态聚合</div>
+    <div class="wb-stat__legend">
+      <span class="wb-badge wb-badge--success"><span aria-hidden="true">&#10003;</span> 可达 <span class="wb-mono">{{.ReachableCount}}</span></span>
+      <span class="wb-badge wb-badge--danger"><span aria-hidden="true">&#10007;</span> 不可达 <span class="wb-mono">{{.UnreachableCount}}</span></span>
+      <span class="wb-badge wb-badge--neutral"><span aria-hidden="true">&#9675;</span> 未探测 <span class="wb-mono">{{.UnknownCount}}</span></span>
+    </div>
+  </div>
+</div>

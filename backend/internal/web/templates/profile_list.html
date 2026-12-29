@@ -1,0 +1,44 @@
+<!-- E-70 厂商 Profile 列表（根 id="profile-list"）｜只读列表 + 新建入口（纯资料库语义：默认账号提示 / Redfish 基路径 / OEM 白名单）。
+     约束：绝不展示口令/密文/凭据；OEM 命令为固定白名单字符串。 -->
+<div id="profile-list" class="wb-card">
+  <nav class="wb-config-tabs" aria-label="厂商资料库分区">
+    <a class="wb-btn wb-btn--sm wb-tab--active" href="/profile" hx-get="/profile" hx-target="#main" hx-swap="innerHTML" hx-push-url="true">厂商 Profile</a>
+    <a class="wb-btn wb-btn--sm" href="/profile/drivers" hx-get="/profile/drivers" hx-target="#main" hx-swap="innerHTML" hx-push-url="true">厂商驱动</a>
+  </nav>
+  <h2 class="wb-card__title">厂商 Profile</h2>
+  <button class="wb-btn wb-btn--primary" hx-get="/profile/templates" hx-target="#form-slot" hx-swap="innerHTML">新建 Profile</button>
+
+  <div class="wb-notice">
+    <span><strong>能力边界（V1.0）</strong>：厂商 Profile 为<strong>配置资料库</strong>——用于集中记录各厂商的默认账号提示、Redfish 基路径与 OEM 命令白名单，并提供校验。当前版本<strong>不改变任何执行行为</strong>：批量编排仍经 M1–M4 既有通道执行，不消费本页配置。默认账号一栏仅为改密提示，绝不保存或自动套用任何口令（见裁定 R-P1-03 / R-P1-06）。</span>
+  </div>
+
+
+  {{if .Profiles}}
+  <table class="wb-table">
+    <thead>
+      <tr><th>名称</th><th>厂商</th><th>默认账号</th><th>Redfish 基路径</th><th>OEM 命令</th><th>操作</th></tr>
+    </thead>
+    <tbody>
+    {{range .Profiles}}
+      <tr>
+        <td>{{.Name}}</td>
+        <td>{{.Vendor}}</td>
+        <td>{{.DefaultUsername}}</td>
+        <td>{{.RedfishBasePath}}</td>
+        <td>{{range .OEMCommands}}<code class="wb-mono">{{.}}</code> {{end}}</td>
+        <td>
+          <a class="wb-link" href="/profile/{{.Name}}" hx-get="/profile/{{.Name}}" hx-target="#form-slot" hx-swap="innerHTML">查看</a>
+          <button type="button" class="wb-btn wb-btn--sm"
+                  hx-get="/profile/{{.Name}}/edit" hx-target="#form-slot" hx-swap="innerHTML">修改</button>
+          <button type="button" class="wb-btn wb-btn--sm wb-btn--danger"
+                  hx-post="/profile/{{.Name}}/delete" hx-target="#profile-list" hx-swap="outerHTML"
+                  hx-confirm="确认删除 Profile「{{.Name}}」？此操作不可恢复。">删除</button>
+        </td>
+      </tr>
+    {{end}}
+    </tbody>
+  </table>
+  {{else}}
+  <div class="wb-empty wb-empty--inline"><span>暂无厂商 Profile（目录：</span><code class="wb-mono">{{.Dir}}</code><span>）</span></div>
+  {{end}}
+</div>

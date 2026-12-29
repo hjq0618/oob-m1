@@ -1,0 +1,14 @@
+{
+  "_source": "Lenovo XCC2 REST API 文档（pubs.lenovo.com/xcc2-restapi）：资源 VirtualMedia 路径 = /redfish/v1/Systems/1/VirtualMedia/{Id}，Id 取值 Remote1..Remote4 / RDOC1,RDOC2 / EXT1..EXT4；旧版 XCC 文档（xcc-restapi）仍写 /redfish/v1/Managers/1/VirtualMedia。两代固件分居 Systems 与 Managers 两侧，因此两个候选都必须保留。",
+  "_doc_kind": "system",
+  "payload": {
+    "@odata.id": "/redfish/v1/Systems/1",
+    "@odata.type": "#ComputerSystem.v1_13_0.ComputerSystem",
+    "Id": "1",
+    "Name": "ThinkSystem",
+    "Manufacturer": "Lenovo",
+    "Model": "SR650",
+    "Oem": { "Lenovo": { "ThinkSystem": true } },
+    "VirtualMedia": { "@odata.id": "/redfish/v1/Systems/1/VirtualMedia" }
+  }
+}

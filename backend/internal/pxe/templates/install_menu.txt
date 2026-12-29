@@ -1,0 +1,70 @@
+#!ipxe
+# OOB-M1 内置引导菜单（随包发布，纯文本）。
+# 所有以「占位符」标记的字段都会由 templates.go 在 ipxeSafe 校验后逐一替换。
+# 允许出现在占位符值里的字符：. - _ / : 以及字母、数字、空格外的安全字符集。
+#
+# 设计说明：
+#   1) 菜单项顺序固定，源码里不能出现中文以外的不可打印字符；
+#      菜单超时用 --timeout（单位 1/100 秒），3000 表示 30 秒，300 表示 3 秒。
+#   2) 菜单标题里的 ${net0/mac} 由 iPXE 在运行时展开，
+#      不能作为后端占位符交给替换流程（后端不认识 iPXE 变量）。
+#   3) 进入安装项后有 5 秒倒计时，可按 Ctrl-B 进入 iPXE shell，
+#      便于现场排查网络与引导参数。
+#   4) 从 shell 返回会重新回到菜单，不会退出到固件。
+#   5) 结束时统一 exit，把控制权交回 UEFI/BIOS 引导顺序。
+:start
+menu OOB-M1: @@OS_TYPE@@ @@OS_VERSION@@  mac ${net0/mac}  target @@TARGET_IP@@
+item --gap -- ------------------------------------------------
+item local          Boot from local disk (default, safe)
+item linux_install  Install @@OS_TYPE@@ @@OS_VERSION@@ - ERASES TARGET DISK
+item shell          iPXE shell
+# --timeout 单位是 1/100 秒；3000 = 30 秒，300 = 3 秒，默认停在本机硬盘引导。
+choose --default local --timeout 3000 selected || goto local
+goto ${selected}
+
+:local
+# UEFI: sanboot only drives BIOS INT13 - hand back to firmware boot order.
+# iPXE 的 iseq 比较失败会终止整段脚本（现场表现为 "Could not boot image:
+# Result too large (ipxe.org/46022001)"，sanboot 根本没执行），所以必须用
+# || goto 兜住 BIOS 分支。
+iseq ${platform} efi || goto local_bios
+exit
+
+:local_bios
+sanboot --drive 0x80 || exit
+
+:linux_install
+@@INSTALL_SOURCE_NOTE@@
+echo Starting in 5s - Ctrl-B for shell, power off to abort
+sleep 5
+# iPXE 的 imgargs 按镜像名匹配；kernel 行必须显式命名 vmlinuz，否则下面的
+# `imgargs vmlinuz ...` 找不到内核对象，inst.repo/inst.stage2/inst.ks 会全部丢失。
+kernel --name vmlinuz @@BASE_URL@@@@KERNEL@@
+initrd @@BASE_URL@@@@INITRD@@
+# IMGARGS_NET 由 templates.go 的 applyCompositePlaceholders 按 DHCPMode 注入：
+# 完全 DHCP 时注入 ip=dhcp；off 时注入静态 dracut 参数。
+# ip=<client>::<gateway>:<netmask> 形式，值均来自已校验的 IPv4 地址。
+# 占位符替换后会断言无任何残留，绝不把未校验的 IP 拼进内核参数。
+imgargs vmlinuz @@IMGARGS_NET@@ inst.repo=@@INSTALL_URL@@ inst.stage2=@@INSTALL_URL@@ @@KS_FLAG@@=@@BASE_URL@@@@ANSWER@@
+# UEFI: iPXE's EFI linux loader does not hand initrd over via boot_params; the kernel
+# must be told the initrd name on its command line, otherwise it panics with
+# "No filesystem could mount root". BIOS keeps the plain imgargs above.
+# 同理，非 EFI 千万不要让 iseq 单独失败：用 || goto 跳到 boot。
+iseq ${platform} efi || goto boot_now
+imgargs vmlinuz @@IMGARGS_NET@@ inst.repo=@@INSTALL_URL@@ inst.stage2=@@INSTALL_URL@@ @@KS_FLAG@@=@@BASE_URL@@@@ANSWER@@ initrd=initrd.img
+
+:boot_now
+boot || goto failed
+goto done
+
+:shell
+shell
+goto start
+
+:failed
+echo Boot failed: check install media and OOB-M1 service status.
+prompt Press any key to return to the menu... || goto start
+goto start
+
+:done
+exit

@@ -1,0 +1,23 @@
+<!-- C-RF-Inventory（M3 硬件库存）｜唯一根 id="redfish-inventory"
+     列 = 名称 / 类型 / 型号 / 序列号 / 状态；只读展示 BMC 返回值，由模板变量自动转义。
+     本片段绝不承载凭据 / 口令 / 密文 / 主密钥。 -->
+<div id="redfish-inventory" class="wb-redfish-region">
+  <table class="wb-table">
+    <thead>
+      <tr><th>名称</th><th>类型</th><th>型号</th><th>序列号</th><th>状态</th></tr>
+    </thead>
+    <tbody>
+      {{range .Result.Items}}
+      <tr>
+        <td>{{.Name}}</td>
+        <td>{{.Type}}</td>
+        <td class="wb-mono">{{.Model}}</td>
+        <td class="wb-mono">{{.Serial}}</td>
+        <td><span class="wb-mono">{{.Status}}</span></td>
+      </tr>
+      {{else}}
+      <tr><td colspan="5" class="wb-empty">暂无库存数据</td></tr>
+      {{end}}
+    </tbody>
+  </table>
+</div>

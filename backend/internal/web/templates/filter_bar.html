@@ -1,0 +1,84 @@
+<!-- C-06 AssetFilterBar（UI §8.1 / E-05 / E-15 / E-17）｜唯一根 id="filter-bar"
+     四项 AND 筛选（group / tag / protocol / q）+ 排序 6 枚举 + 每页条数；全部状态序列化进 URL。
+     #asset-filter 用 hx-get E-05 + hx-target="#asset-table" + hx-swap="innerHTML" + hx-push-url="true"，
+     page 由 hx-vals 固定为 1（表单内不放 page 字段，避免与分页 hx-vals 同名冲突）。
+     E-15 导出：隐藏 form 原生 POST（method="post"），含 csrf_token 与当前筛选参数，
+     绝不使用 GET 链接 / hx-post / htmx swap。
+     E-17 批量探活：button hx-post（非 a 标签），仅手动触发，无定时器。
+     csrf 隐藏字段放在筛选表单之外，避免 GET E-05 把 token 带进 URL query。 -->
+<div id="filter-bar" class="wb-filter-wrap">
+
+  <div class="wb-toolbar">
+    <button type="button" class="wb-btn" data-wb-export data-i18n="TXT.BTN_EXPORT">导出 CSV</button>
+    <button type="button" class="wb-btn" hx-post="/assets/probe" hx-target="#asset-table" hx-swap="innerHTML" hx-include="#filter-csrf, #asset-filter" data-wb-submit data-i18n="TXT.BTN_PROBE_ALL">批量探活</button>
+  </div>
+
+  <!-- E-15：隐藏表单原生提交，不走 htmx；csrf 走「表单字段兜底」通道（DEC-03 双通道关键验证点） -->
+  <form id="export-form" method="post" action="/assets/export" hidden>
+    <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+    <input type="hidden" name="group" value="{{.Filter.Group}}">
+    <input type="hidden" name="tag" value="{{.Filter.Tag}}">
+    <input type="hidden" name="protocol" value="{{.Filter.Protocol}}">
+    <input type="hidden" name="q" value="{{.Filter.Q}}">
+    <input type="hidden" name="sort" value="{{.Filter.Sort}}">
+  </form>
+
+  <input type="hidden" id="filter-csrf" name="csrf_token" value="{{.CSRFToken}}">
+
+  <form id="asset-filter" class="wb-filter" method="get" action="/ui/assets/table"
+        hx-get="/ui/assets/table" hx-target="#asset-table" hx-swap="innerHTML" hx-push-url="true"
+        hx-trigger="change, submit" hx-vals='{"page": 1}' data-wb-busy-region>
+    <div class="wb-form__field">
+      <label class="wb-field__label" for="filter-group">分组</label>
+      <select class="wb-select" id="filter-group" name="group">
+        <option value="">全部</option>
+        {{with .Options}}{{range .Groups}}<option value="{{.}}"{{if eq . $.Filter.Group}} selected{{end}}>{{.}}</option>{{end}}{{end}}
+      </select>
+    </div>
+    <div class="wb-form__field">
+      <label class="wb-field__label" for="filter-tag">标签</label>
+      <select class="wb-select" id="filter-tag" name="tag">
+        <option value="">全部</option>
+        {{with .Options}}{{range .Tags}}<option value="{{.}}"{{if eq . $.Filter.Tag}} selected{{end}}>{{.}}</option>{{end}}{{end}}
+      </select>
+    </div>
+    <div class="wb-form__field">
+      <label class="wb-field__label" for="filter-protocol">协议</label>
+      <select class="wb-select" id="filter-protocol" name="protocol">
+        <option value="">全部</option>
+        <option value="IPMI"{{if eq .Filter.Protocol "IPMI"}} selected{{end}}>IPMI</option>
+        <option value="Redfish"{{if eq .Filter.Protocol "Redfish"}} selected{{end}}>Redfish</option>
+      </select>
+    </div>
+    <div class="wb-form__field">
+      <label class="wb-field__label" for="filter-q">关键词</label>
+      <input class="wb-input" id="filter-q" type="search" name="q" value="{{.Filter.Q}}" autocomplete="off">
+    </div>
+    <div class="wb-form__field">
+      <label class="wb-field__label" for="filter-sort">排序</label>
+      <select class="wb-select" id="filter-sort" name="sort">
+        <option value="updated_at_desc"{{if or (eq .Filter.Sort "") (eq .Filter.Sort "updated_at_desc")}} selected{{end}}>更新时间（新→旧）</option>
+        <option value="updated_at_asc"{{if eq .Filter.Sort "updated_at_asc"}} selected{{end}}>更新时间（旧→新）</option>
+        <option value="name_asc"{{if eq .Filter.Sort "name_asc"}} selected{{end}}>名称（升序）</option>
+        <option value="name_desc"{{if eq .Filter.Sort "name_desc"}} selected{{end}}>名称（降序）</option>
+        <option value="bmc_ip_asc"{{if eq .Filter.Sort "bmc_ip_asc"}} selected{{end}}>BMC IP（升序）</option>
+        <option value="bmc_ip_desc"{{if eq .Filter.Sort "bmc_ip_desc"}} selected{{end}}>BMC IP（降序）</option>
+      </select>
+    </div>
+    <div class="wb-form__field">
+      <label class="wb-field__label" for="filter-size">每页</label>
+      <select class="wb-select" id="filter-size" name="size">
+        <option value="10"{{if eq .Filter.Size 10}} selected{{end}}>10</option>
+        <option value="20"{{if or (eq .Filter.Size 0) (eq .Filter.Size 20)}} selected{{end}}>20</option>
+        <option value="50"{{if eq .Filter.Size 50}} selected{{end}}>50</option>
+        <option value="100"{{if eq .Filter.Size 100}} selected{{end}}>100</option>
+      </select>
+    </div>
+    <div class="wb-filter__actions">
+      <button type="submit" class="wb-btn wb-btn--primary">筛选</button>
+      <button type="button" class="wb-btn" data-wb-reset data-i18n="TXT.BTN_RESET">重置</button>
+    </div>
+  </form>
+</div>
+
+

@@ -1,0 +1,12 @@
+{
+  "_source": "超聚变（xFusion）iBMC 文档公开资料显示其 Redfish 资源树与华为 iBMC 同构：虚拟媒体集合在 /redfish/v1/Managers/{id}/VirtualMedia，CD 实例 /VirtualMedia/CD，插入动作为 .../VirtualMedia/CD/Oem/xFusion/Actions/VirtualMedia.VmmControl，OEM 键为 xFusion。超聚变是独立厂商，与宁畅（Nettrix）无隶属关系，不能共用一份 Profile。",
+  "_doc_kind": "service-root",
+  "payload": {
+    "@odata.id": "/redfish/v1",
+    "@odata.type": "#ServiceRoot.v1_5_1.ServiceRoot",
+    "Id": "RootService",
+    "Name": "Root Service",
+    "RedfishVersion": "1.15.0",
+    "Oem": { "xFusion": { "BMCVersion": "iBMC" } }
+  }
+}

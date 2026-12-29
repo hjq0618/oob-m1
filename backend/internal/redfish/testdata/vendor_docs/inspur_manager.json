@@ -1,0 +1,21 @@
+{
+  "_source": "浪潮英信服务器 Redfish 用户手册 V1.2（浪潮官网 6703）：6.26 查询虚拟媒体基本信息 URL = /redfish/v1/Managers/{Managers_id}/VirtualMedia，返回 Members 指向 Managers/1/VirtualMedia/CD；管理器资源 NetworkProtocol 段的 OEM 键为 Public（文档 V1.1 已明示 Oem.Public），并非 Inspur。",
+  "_doc_kind": "manager",
+  "payload": {
+    "@odata.id": "/redfish/v1/Managers/1",
+    "@odata.type": "#Manager.v1_8_0.Manager",
+    "Id": "1",
+    "Name": "Manager",
+    "ManagerType": "BMC",
+    "FirmwareVersion": "1.0.0",
+    "Model": "NF5280M6",
+    "Manufacturer": "Inspur",
+    "VirtualMedia": { "@odata.id": "/redfish/v1/Managers/1/VirtualMedia" },
+    "Oem": {
+      "Public": {
+        "HarddiskMedia": { "ProtocolEnabled": true, "Port": 5123 },
+        "SOLSSH": { "ProtocolEnabled": false }
+      }
+    }
+  }
+}

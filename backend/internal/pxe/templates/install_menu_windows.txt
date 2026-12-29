@@ -1,0 +1,67 @@
+#!ipxe
+# OOB-M1 Windows wimboot boot menu (generated, plain ASCII text).
+# boot.wim is served from iso/<sha12>/sources/ (placeholder WIM_PATH below).
+# wimboot loads boot.wim as WinPE. Extra initrd entries are copied into
+# X:\Windows\System32\ of the WinPE; the target file name is the part after
+# the URL, so the names below are the ones install.bat expects:
+#   - unattend-uefi.xml / unattend-bios.xml : install.bat copies the one that
+#     matches the planned firmware to X:\Windows\System32\unattend.xml
+#   - diskpart-uefi.txt / diskpart-bios.txt : diskpart scripts creating the
+#     partitions, run before setup because install.wim is downloaded onto the
+#     freshly created C: volume (it is never staged in the RAM disk)
+#   上面两类只按本次计划固件（@@BOOT_FW@@）注入一份：固件不再现场探测，
+#   另一份即使落盘也不会被取用，列进 initrd 只是多一次无谓抓取。
+#   - winpeshl.ini : read by WinPE at start, launches install.bat
+#   - install.bat : probe firmware, diskpart, HTTP download of install.wim to
+#     C:\sources, byte-size check, then setup.exe /unattend:
+#   - oob-fetch.exe : this product's own binary, used by install.bat as the
+#     WinPE downloader (WinPE 2012 R2 has neither PowerShell nor certutil)
+#
+# Image edition: a product key in the answer file decides the SKU; without a
+# key the answer falls back to InstallFrom/MetaData (IMAGE/INDEX).
+# Windows/UEFI keeps the native boot order after install, so do not chain back
+# into iPXE: the menu exits instead of looping.
+:start
+menu OOB-M1 Windows: @@OS_TYPE@@ @@OS_VERSION@@  mac ${net0/mac}  target @@TARGET_IP@@
+item --gap -- ------------------------------------------------
+item local          Boot from local disk (default, safe)
+item win_install    Install Windows @@OS_VERSION@@ - ERASES TARGET DISK
+item shell          iPXE shell
+# timeout unit is 1/100 s: 3000 = 30 s
+choose --default local --timeout 3000 selected || goto local
+goto ${selected}
+
+:local
+# UEFI 下 iPXE 的 sanboot 只驱动 BIOS INT13，对 EFI 固件无效：直接 exit，
+# 让固件按自己的启动顺序落到硬盘（Windows 装完的机器 UEFI 引导项由 bcdboot 写好）。
+iseq ${platform} efi || goto local_bios
+exit
+:local_bios
+sanboot --drive 0x80 || exit
+
+:win_install
+@@INSTALL_SOURCE_NOTE@@
+echo Starting in 5s - Ctrl-B for shell, power off to abort
+sleep 5
+kernel @@BASE_URL@@boot/wimboot
+initrd @@BASE_URL@@@@WIM_PATH@@ boot.wim
+initrd @@BASE_URL@@boot/unattend-@@BOOT_FW@@.xml unattend-@@BOOT_FW@@.xml
+initrd @@BASE_URL@@boot/diskpart-@@BOOT_FW@@.txt diskpart-@@BOOT_FW@@.txt
+initrd @@BASE_URL@@boot/winpeshl.ini winpeshl.ini
+initrd @@BASE_URL@@boot/install.bat install.bat
+initrd @@BASE_URL@@boot/oob-fetch.exe oob-fetch.exe
+imgargs wimboot quiet
+boot || goto failed
+goto done
+
+:shell
+shell
+goto start
+
+:failed
+echo Boot failed: check boot/wimboot, boot.wim and service status.
+prompt Press any key to return to the menu... || goto start
+goto start
+
+:done
+exit

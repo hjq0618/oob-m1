@@ -1,0 +1,20 @@
+#!ipxe
+# M4 自研 iPXE 脚本骨架（自有许可证，纯文本）。
+# 所有变量经白名单校验 + 转义后注入；口令/密钥/产品密钥一律占位符，绝不内嵌真实值。
+# 生成时经 HMAC-SHA256 签名，分发前校验，篡改即拒绝分发。
+
+set os_type ubuntu
+set os_version 24.04
+set next-server 192.168.10.5
+set target_ip 192.168.10.20
+set gateway 192.168.10.1
+
+echo OOB-M4 iPXE boot: ubuntu 24.04
+chain http://192.168.10.5/menu/boot-755e773f04b7.ipxe.cfg || goto failed
+goto done
+
+:failed
+echo Boot script delivery failed; check resources and service status.
+shell
+
+:done

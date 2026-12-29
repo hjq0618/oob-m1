@@ -1,0 +1,3 @@
+<!-- QA P2-17：资产页头计数行的 OOB 片段。
+     写操作 / 筛选 / 删除后随主片段一起返回，保证「共 N 台资产」不再停在旧值。 -->
+<p id="asset-total-line" class="wb-page__subtitle" hx-swap-oob="true">{{if .HasFilter}}筛选结果 {{.Total}} 台资产{{else}}共 {{.Total}} 台资产{{end}}</p>

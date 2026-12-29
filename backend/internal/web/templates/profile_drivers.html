@@ -1,0 +1,25 @@
+<!-- 厂商 Profile › 厂商驱动（根 id="profile-drivers"）｜只存官网下载/文档入口，不做下载代理。 -->
+<div id="profile-drivers" class="wb-card">
+  <nav class="wb-config-tabs" aria-label="厂商资料库分区">
+    <a class="wb-btn wb-btn--sm" href="/profile" hx-get="/profile" hx-target="#main" hx-swap="innerHTML" hx-push-url="true">厂商 Profile</a>
+    <a class="wb-btn wb-btn--sm wb-tab--active" href="/profile/drivers" hx-get="/profile/drivers" hx-target="#main" hx-swap="innerHTML" hx-push-url="true">厂商驱动</a>
+  </nav>
+
+  <h2 class="wb-card__title">厂商驱动下载入口</h2>
+
+  <div class="wb-notice">
+    <span><strong>资料库语义</strong>：这里只收录各厂商<strong>官网驱动下载页 / 文档页</strong>，不做下载代理、不存带 token 的直链，也不保存账号口令。内置条目可直接改或删，删掉后用「恢复内置」找回；手工新增的条目不会被恢复动作覆盖。</span>
+  </div>
+
+  <div class="wb-toolbar">
+    <input type="search" class="wb-input" data-wb-driver-search
+           placeholder="搜索厂商 / 产品 / 类别 / 适用系统 / 备注" aria-label="搜索厂商驱动">
+    <button type="button" class="wb-btn wb-btn--primary"
+            hx-get="/profile/drivers/form" hx-target="#form-slot" hx-swap="innerHTML">新增链接</button>
+    <button type="button" class="wb-btn"
+            hx-post="/profile/drivers/restore" hx-target="#driver-list" hx-swap="outerHTML"
+            hx-confirm="恢复所有缺失的内置驱动链接？已有条目（含你改过的内置条目）不会被覆盖。">恢复内置</button>
+  </div>
+
+  {{template "profile_driver_list.html" .}}
+</div>

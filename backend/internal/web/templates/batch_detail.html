@@ -1,0 +1,22 @@
+<!-- E-80 批量任务详情（根 id="batch-detail"）｜含明细轮询挂载点 #batch-items。
+     hx-trigger="load, every 5s"：首屏加载即拉取明细，之后每 5s 轮询（仅读，无副作用）。 -->
+<div id="batch-detail" class="wb-card">
+  <h2 class="wb-card__title">任务 {{.Job.ID}}</h2>
+  <p>动作：{{.Job.Action}} ｜ 状态：{{.Job.Status}} ｜ 创建：<time datetime="{{.Job.CreatedAt}}" data-wb-local-time>{{.Job.CreatedAt}}</time> ｜ 更新：<time datetime="{{.Job.UpdatedAt}}" data-wb-local-time>{{.Job.UpdatedAt}}</time></p>
+  {{if .Job.Note}}<p>备注：{{.Job.Note}}</p>{{end}}
+  <form hx-post="/batch/{{.Job.ID}}/cancel" hx-target="#batch-detail" hx-swap="outerHTML" hx-confirm="确认取消该批量任务？">
+    <input type="hidden" name="csrf_token" value="{{.Base.CSRFToken}}">
+    <button type="submit" class="wb-btn wb-btn--danger">取消任务</button>
+  </form>
+  <form hx-post="/batch/{{.Job.ID}}/retry" hx-target="#batch-detail" hx-swap="outerHTML">
+    <input type="hidden" name="csrf_token" value="{{.Base.CSRFToken}}">
+    <button type="submit" class="wb-btn">重试失败项</button>
+  </form>
+  <form hx-post="/batch/{{.Job.ID}}/skip" hx-target="#batch-detail" hx-swap="outerHTML">
+    <input type="hidden" name="csrf_token" value="{{.Base.CSRFToken}}">
+    <button type="submit" class="wb-btn">跳过失败项</button>
+  </form>
+  <div id="batch-items" hx-get="/batch/{{.Job.ID}}/items" hx-trigger="load, every 5s" hx-target="#batch-items" hx-swap="outerHTML">
+    <div class="wb-empty">加载明细中…</div>
+  </div>
+</div>

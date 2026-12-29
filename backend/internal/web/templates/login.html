@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<!-- 登录页（独立整页，不嵌入 AppShell）：未认证用户只应看到这一屏，
+     因此不渲染导航、不渲染任何业务片段，也不加载 htmx。
+     样式内联：CSP 已允许 style-src 'unsafe-inline'，避免依赖 app.css 的类名契约。 -->
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>登录 · 带外服务器管理工具</title>
+<style>
+  :root { color-scheme: light; }
+  body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
+         background: #f5f6f8; font-family: -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif; color: #222; }
+  .login-card { width: 360px; padding: 28px 24px; background: #fff; border-radius: 8px;
+                box-shadow: 0 2px 16px rgba(0,0,0,.08); }
+  .login-card h1 { margin: 0 0 4px; font-size: 20px; font-weight: 600; }
+  .login-hint { margin: 0 0 20px; font-size: 13px; color: #666; }
+  .login-error { margin: 0 0 14px; padding: 8px 10px; border-radius: 4px;
+                 background: #fdecea; color: #b3261e; font-size: 13px; }
+  label { display: block; margin-bottom: 8px; font-size: 13px; color: #444; }
+  input[type=password] { width: 100%; box-sizing: border-box; padding: 9px 10px; font-size: 14px;
+                         border: 1px solid #c9ccd2; border-radius: 4px; }
+  button { margin-top: 16px; width: 100%; padding: 10px; font-size: 14px; color: #fff;
+           background: #1f6feb; border: 0; border-radius: 4px; cursor: pointer; }
+  button:hover { background: #1a5fd0; }
+  .login-foot { margin: 16px 0 0; font-size: 12px; line-height: 1.5; color: #888; }
+</style>
+</head>
+<body>
+<form method="post" action="/login" class="login-card">
+  <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+  <h1>带外服务器管理工具</h1>
+  <p class="login-hint">请输入管理员口令</p>
+  {{if .Error}}<div class="login-error" role="alert">{{.Error}}</div>{{end}}
+  <label for="password">管理员口令</label>
+  <input id="password" type="password" name="password" autocomplete="current-password" autofocus required>
+  <button type="submit">登录</button>
+  <p class="login-foot">口令来自环境变量 OOB_ADMIN_PASSWORD；未设置时首次启动会生成
+    admin-password.txt（与数据库同目录，权限 0600）。</p>
+</form>
+</body>
+</html>

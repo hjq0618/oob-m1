@@ -1,0 +1,28 @@
+#!ipxe
+# M4 自研启动菜单骨架（自有许可证，纯文本）。
+# 变量白名单注入；内核/initrd/应答文件均为清单内相对路径，绝不拼用户输入路径。
+
+:start
+menu OOB-M4 network install: @@OS_TYPE@@ @@OS_VERSION@@
+item --gap --                -------------------------------
+item linux_install           Install @@OS_TYPE@@ @@OS_VERSION@@ (unattended)
+item shell                   iPXE shell
+choose --default linux_install --timeout 30 selected || goto shell
+goto ${selected}
+
+:linux_install
+kernel http://@@NEXT_SERVER@@/@@KERNEL@@
+initrd http://@@NEXT_SERVER@@/@@INITRD@@
+imgargs vmlinuz ip=@@TARGET_IP@@ gw=@@GATEWAY@@ inst.ks=http://@@NEXT_SERVER@@/@@ANSWER_FILE@@
+boot || goto failed
+goto done
+
+:shell
+shell
+goto start
+
+:failed
+echo Kernel/initrd/answer delivery failed; check manifest integrity.
+shell
+
+:done

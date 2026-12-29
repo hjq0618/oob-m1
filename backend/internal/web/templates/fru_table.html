@@ -1,0 +1,17 @@
+<!-- C-IPMI-FRU（M2 E-27）｜唯一根 id="fru-table"
+     键值表：厂商 / 型号 / 序列号 / 部件号等（脱敏：不含口令）。
+     字段由 BMC FRU 产品区解析，绝不承载凭据 / 密文 / 密钥。 -->
+<div id="fru-table" class="wb-fru-region">
+  <table class="wb-table">
+    <tbody>
+      {{range $k, $v := .Fields}}
+      <tr>
+        <td class="wb-readonly__value">{{$k}}</td>
+        <td class="wb-mono">{{$v}}</td>
+      </tr>
+      {{else}}
+      <tr><td colspan="2" class="wb-empty">暂无 FRU 信息</td></tr>
+      {{end}}
+    </tbody>
+  </table>
+</div>

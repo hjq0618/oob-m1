@@ -1,0 +1,23 @@
+<!-- C-17 EmptyState（UI §8.1 / §6.5）｜唯一根 id="empty-state"
+     两类空态必须区分：
+       no-assets  → 库中无资产，主操作引导「新增资产」「导入 CSV」；
+       no-match   → 有资产但筛选后 0 条，主操作只有「重置筛选」（不提供新增入口）；
+       error      → 加载失败，展示服务端错误文案 + 重试。
+     主文案与提示一律由服务端渲染（.Title / .Hint / .ActionLabel），前端不编造业务结论。 -->
+<div id="empty-state" class="wb-empty">
+  <span class="wb-empty__icon" aria-hidden="true">&#9707;</span>
+  <div class="wb-empty__title">{{.Title}}</div>
+  <div class="wb-empty__hint">{{.Hint}}</div>
+  {{if eq .Kind "no-assets"}}
+  <div class="wb-toolbar">
+    <button type="button" class="wb-btn wb-btn--primary" hx-get="/ui/assets/new" hx-target="#form-slot" hx-swap="innerHTML" data-i18n="TXT.BTN_ADD">新增资产</button>
+    <button type="button" class="wb-btn" data-wb-goto-import data-i18n="TXT.BTN_IMPORT">导入 CSV</button>
+  </div>
+  {{else if eq .Kind "no-match"}}
+  <button type="button" class="wb-btn wb-btn--primary" data-wb-reset data-i18n="TXT.BTN_RESET">重置筛选</button>
+  {{else}}
+  <button type="button" class="wb-btn" data-wb-retry data-i18n="TXT.BTN_RETRY">重试</button>
+  {{end}}
+</div>
+
+

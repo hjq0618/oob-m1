@@ -1,0 +1,241 @@
+<!-- v4 C1：Linux / Windows OS 字段共享片段（单一事实源）。
+     由 render.go 一次性 ParseFS 进同一模板集合；页面用 {{template "..." .}} 引用，
+     不再在 /pxe-config 方案模板、批量方案、/pxe 一键装机三处各维护一套控件。
+
+     具名模板：
+       pxeOsWindowsImage          Windows：镜像选择方式 / 卷候选下拉 / 安装源路径（section 1 锚点切片）
+       pxeOsLinuxDisk             Linux：分区方式 / 容量 / LVM（section 2 锚点切片）
+       pxeOsWindowsDisk           Windows：分区方式 + 自定义分区行（section 2 锚点切片）
+       pxeOsLinuxDesktop          Linux：桌面环境（section 3 锚点切片）
+       pxeOsLinuxCustomPart       Linux：手写分区指令（兼容老模板；/pxe 归入第三层「高级」）
+       pxeOsWindowsCredentialNote Windows：root 字段被忽略说明（section 4 锚点切片）
+       pxeOsFieldsLinux           伞形：全部 Linux 切片（供 /pxe 单表单一处 include）
+       pxeOsFieldsWindows         伞形：全部 Windows 切片
+       pxeOsFields                总入口：按 .IsWindows 分支包含 Linux / Windows 组
+
+     契约结构见 internal/web/viewmodel_osfields.go（OsFields）。
+     根容器 data-wb-os-only="linux|windows" 是 C3 序列化判据：与当前 target_os
+     不匹配的字段不参与序列化；JS 条件显隐由 data-wb-profile-group 规则 +
+     data-wb-os-only 侧别规则共同驱动（初始渲染与切换后各刷一次）。
+
+     v5 第一组（3.1）：「安装方式」install_mode 控件已从两处页面下线，切片
+     pxeOsLinuxInstallMode 整体删除；后端仍兼容老 body，前端不再渲染 / 序列化该字段。 -->
+
+{{define "pxeOsWindowsImage"}}
+<div data-wb-os-only="windows" data-wb-profile-group="os:windows"{{if not .IsWindows}} hidden{{end}}>
+  <p class="wb-pxe-hint">Windows 管理员口令在下方「凭据」里单独设置（win_admin_password）；不填则每次装机随机生成一次性口令并在首登轮换，装机后无法登录。分区按固件自适应（UEFI 三分区 / BIOS 两分区）；如需自定义请在下方「磁盘分区」中选择「自定义分区」。</p>
+  <div class="wb-form__grid">
+    <div class="wb-form__field">
+      <label class="wb-field__label">镜像选择方式（Windows）</label>
+      <select class="wb-input" name="win_image_mode" data-wb-profile-field="win_image_mode">
+        <option value="index" selected>按索引 INDEX（默认 1）</option>
+        <option value="name">按镜像名称 NAME</option>
+      </select>
+    </div>
+    <div class="wb-form__field" data-wb-win-key-slot>
+      <label class="wb-field__label">镜像索引 / 名称（Windows）</label>
+      {{if .WinVolumes}}
+      <select class="wb-input" name="win_image_key" data-wb-profile-field="win_image_key" data-wb-win-volume-select>
+        {{range .WinVolumes}}<option value="{{.Index}}" data-wim-index="{{.Index}}" data-wim-name="{{.Name}}">{{.Index}} — {{.Name}}{{if .Edition}} ({{.Edition}}){{end}}</option>{{end}}
+      </select>
+      <p class="wb-pxe-hint" data-wb-win-volume-hint>候选卷来自当前介质预检；按索引提交序号，按名称提交镜像名。</p>
+      {{else}}
+      <input class="wb-input" type="text" name="win_image_key" data-wb-profile-field="win_image_key" placeholder="INDEX 填数字如 2；NAME 填镜像名；留空默认 1">
+      <p class="wb-pxe-hint" data-wb-win-volume-hint>无法预检卷清单，实际以 WinPE 内 get-wiminfo 为准</p>
+      {{end}}
+    </div>
+  </div>
+  <div class="wb-form__field">
+    <label class="wb-field__label">安装源路径（Windows）</label>
+    <input class="wb-input" type="text" name="win_source_path" data-wb-profile-field="win_source_path" placeholder="留空默认 C:\sources\install.wim（装机时由 WinPE 下载到本机盘）">
+  </div>
+  <div class="wb-form__field">
+    <label class="wb-field__label">产品密钥（Windows 安装密钥，必填）</label>
+    <input class="wb-input" type="text" name="product_key" data-wb-profile-field="product_key" autocomplete="off" spellcheck="false" placeholder="XXXXX-XXXXX-XXXXX-XXXXX-XXXXX">
+    <p class="wb-pxe-hint">必填：镜像不带密钥时，系统首次开机会停在「现在该输入产品密钥了」，且跳过该页会导致无法登录（T-141 会在备料阶段直接拒绝）。这个字段只用于安装阶段（写进镜像，决定装哪个版本、跳过密钥页），<strong>不代表激活</strong>：装完通常显示「未激活」。批量授权环境可填微软公开的 KMS 客户端安装密钥（GVLK），激活需另配内网 KMS 服务器；要直接激活则填 MAK/零售密钥。请确保密钥与所选 Windows 版本匹配。密钥随模板/方案保存，请按内网合规要求评估。</p>
+  </div>
+</div>
+{{end}}
+
+{{define "pxeOsLinuxDisk"}}
+<div data-wb-os-only="linux"{{if .IsWindows}} hidden{{end}}>
+  <div class="wb-form__grid" data-wb-profile-group="os:!windows">
+    <div class="wb-form__field">
+      <label class="wb-field__label">分区方式</label>
+      <select class="wb-input" name="partition_mode" data-wb-profile-field="partition_mode">
+        {{if .Override}}<option value="" selected>不覆盖（沿用方案的分区设置）</option>{{end}}
+        <option value="auto_plain"{{if not .Override}} selected{{end}}>自动分区（标准）</option>
+        <option value="auto_lvm">自动分区（LVM autopart）</option>
+        <option value="custom_plain">自定义标准分区（表单）</option>
+        <option value="advanced">高级：手写分区指令</option>
+      </select>
+      <p class="wb-pxe-hint">四选一：自动标准 / 自动 LVM 由安装器整盘分区；表单按下方尺寸生成；高级手写按系统族语法放行片段（el6 与 el7+/麒麟/UOS 语法不同，Ubuntu 另走 storage / partman）。</p>
+    </div>
+  </div>
+  <div class="wb-form__grid" data-wb-profile-group="os:!windows">
+    <div class="wb-form__field">
+      <label class="wb-field__label">磁盘容量（GB）</label>
+      <input class="wb-input" type="text" inputmode="numeric" name="disk_size_gb" data-wb-profile-field="disk_size_gb" value="" placeholder="如 32，留空=未声明">
+      <p class="wb-pxe-hint">留空表示不声明：产品仍按分区几何生成，但不做容量拦截，只提示本次几何固定占用多少。填了就会在下发前校验「固定分区 + 固定逻辑卷之和」是否超过该容量，超过直接拒绝（T-134）。</p>
+    </div>
+  </div>
+  <div data-wb-profile-group="os:!windows">
+    <div data-wb-profile-group="partition_mode:custom_plain" hidden>
+      <p class="wb-pxe-hint">自定义表单：按下方尺寸生成分区；勾选 LVM 时改为逻辑卷布局（delete/占比由安装器分配，根分区未填尺寸视为占满卷组）。</p>
+    </div>
+    <div data-wb-profile-group="partition_mode:advanced" hidden>
+      <p class="wb-pxe-hint">高级手写：仅接管分区，桌面包组、网络、口令、安装源仍由平台生成。请到「高级：手写分区指令」区填写或载入默认模板。</p>
+    </div>
+  </div>
+  <!-- 尺寸表单与 LVM 子开关：外层 os:!windows 包内层 partition_mode:custom_plain
+       （syncProfileVisibility 单规则只支持一个 key:value），与 Windows 分区同构。 -->
+  <div data-wb-profile-group="os:!windows">
+    <div data-wb-profile-group="partition_mode:custom_plain" hidden>
+      <div class="wb-form__grid">
+        <div class="wb-form__field">
+          <label class="wb-field__label">根分区 /（GB）</label>
+          <input class="wb-input" type="text" inputmode="numeric" name="root_size" data-wb-profile-field="root_size" value="0" placeholder="如 20，0=用满剩余">
+        </div>
+        <div class="wb-form__field">
+          <label class="wb-field__label">引导分区 /boot（GB）</label>
+          <input class="wb-input" type="text" inputmode="numeric" name="boot_size" data-wb-profile-field="boot_size" value="1" placeholder="如 1，0=不创建">
+        </div>
+        <div class="wb-form__field">
+          <label class="wb-field__label">交换分区 swap（GB）</label>
+          <input class="wb-input" type="text" inputmode="numeric" name="swap_size" data-wb-profile-field="swap_size" value="0" placeholder="如 4，0=不创建">
+        </div>
+        <div class="wb-form__field">
+          <label class="wb-field__label">数据分区 /home（GB）</label>
+          <input class="wb-input" type="text" inputmode="numeric" name="home_size" data-wb-profile-field="home_size" value="0" placeholder="如 50，0=用满剩余">
+        </div>
+      </div>
+      <div class="wb-form__field">
+        <label class="wb-field__label">
+          <input type="checkbox" name="lvm" data-wb-profile-field="lvm" data-wb-profile-checkbox="lvm"> 使用 LVM 逻辑卷管理（仅表单分区生效）
+        </label>
+      </div>
+      <p class="wb-pxe-hint">LVM 下根分区未填尺寸 = 占满整个卷组（--percent=100）；el6 建议用固定 size，见高级模板。</p>
+    </div>
+  </div>
+</div>
+{{end}}
+
+{{define "pxeOsWindowsDisk"}}
+<!-- Windows 自定义分区：外层 os:windows 包内层 win_partition_mode:custom，
+     DOM 嵌套实现「仅 Windows 且选自定义才显示」（syncProfileVisibility 单规则只支持一个 key:value）。
+     行字段用 data-wb-partition-field（不是 data-wb-profile-field），避免被标量循环覆盖。 -->
+<div data-wb-os-only="windows" data-wb-profile-group="os:windows"{{if not .IsWindows}} hidden{{end}}>
+  <div class="wb-form__field">
+    <label class="wb-field__label">磁盘分区方式（Windows）</label>
+    <select class="wb-input" name="win_partition_mode" data-wb-profile-field="win_partition_mode">
+      <option value="auto" selected>自动（按固件：UEFI 三分区 / BIOS 两分区）</option>
+      <option value="custom">自定义分区</option>
+    </select>
+    <p class="wb-pxe-hint">缺省/自动：按固件自适应分区——UEFI 下 EFI 100 MB + MSR 128 MB + NTFS C 盘用满剩余，BIOS 下活动分区 + NTFS C 盘用满剩余；选择「自定义分区」后可在下方逐行指定系统盘与数据盘。</p>
+  </div>
+  <div data-wb-profile-group="win_partition_mode:custom" hidden>
+    <div data-wb-partition-rows>
+      <div class="wb-form__grid" data-wb-partition-row>
+        <div class="wb-form__field">
+          <label class="wb-field__label">类型</label>
+          <select class="wb-input" data-wb-partition-field="type">
+            <option value="primary" selected>主分区 primary</option>
+            <option value="recovery">恢复分区 recovery</option>
+          </select>
+        </div>
+        <div class="wb-form__field">
+          <label class="wb-field__label">容量（GB，0=用满剩余）</label>
+          <input class="wb-input" type="text" inputmode="numeric" data-wb-partition-field="size_gb" value="0" placeholder="如 200；0=用满剩余且只能是最后一项">
+        </div>
+        <div class="wb-form__field">
+          <label class="wb-field__label">文件系统</label>
+          <select class="wb-input" data-wb-partition-field="fs">
+            <option value="ntfs" selected>NTFS</option>
+            <option value="fat32">FAT32</option>
+          </select>
+        </div>
+        <div class="wb-form__field">
+          <label class="wb-field__label">盘符</label>
+          <input class="wb-input" type="text" data-wb-partition-field="letter" value="C" maxlength="1" placeholder="如 C（recovery 必须留空）">
+        </div>
+        <div class="wb-form__field">
+          <label class="wb-field__label">卷标</label>
+          <input class="wb-input" type="text" data-wb-partition-field="label" maxlength="32" placeholder="如 Windows / Data">
+        </div>
+        <div class="wb-form__field">
+          <label class="wb-field__label">&nbsp;</label>
+          <button type="button" class="wb-btn wb-btn--sm" data-wb-partition-remove>删除该分区</button>
+        </div>
+      </div>
+    </div>
+    <p class="wb-pxe-hint">第一个分区即系统盘（必须 primary 且盘符非空，建议 C）；容量填 0 或留空 = 用满剩余磁盘，只能有一个且必须是最后一项。EFI 100 MB + MSR 128 MB 由系统固定创建，不在上表填写。主分区盘符为单个大写字母、文件系统限 ntfs/fat32；恢复分区 recovery 不分配盘符（切换类型时自动清空）。卷标可留空，非空不超过 32 字符且只能含字母、数字、空格、- _ .（不支持中文）。</p>
+    <div class="wb-form__actions">
+      <button type="button" class="wb-btn wb-btn--sm" data-wb-partition-add>添加分区</button>
+    </div>
+  </div>
+</div>
+{{end}}
+
+{{define "pxeOsLinuxDesktop"}}
+<div data-wb-os-only="linux"{{if .IsWindows}} hidden{{end}}>
+  <div class="wb-form__field">
+    <label class="wb-field__label">桌面环境</label>
+    <select class="wb-input" name="desktop" data-wb-profile-field="desktop">
+      {{if .Override}}<option value="" selected>不覆盖（沿用方案的桌面设置）</option>{{end}}
+      <option value="none"{{if not .Override}} selected{{end}}>最小系统命令行</option>
+      <option value="ukui">图形桌面（麒麟 UKUI / 统信 DDE）</option>
+      <option value="gnome">GNOME 图形桌面（CentOS/RHEL）</option>
+      <option value="ubuntu-desktop">Ubuntu Desktop 图形桌面</option>
+      <option value="debian-desktop">Debian 图形桌面</option>
+      <option value="suse-desktop">SUSE GNOME 图形桌面</option>
+    </select>
+    <p class="wb-pxe-hint" data-wb-profile-hint="desktop" hidden></p>
+  </div>
+</div>
+{{end}}
+
+{{define "pxeOsLinuxCustomPart"}}
+<!-- 高级手写分区：仅 Linux 且 partition_mode=advanced 时显示（外层 os:!windows，内层按模式）。 -->
+<div data-wb-os-only="linux"{{if .IsWindows}} hidden{{end}}>
+  <div data-wb-profile-group="os:!windows">
+    <div data-wb-profile-group="partition_mode:advanced" hidden>
+      <div class="wb-form__field">
+        <label class="wb-field__label">手写分区指令（按系统族语法，每行一条）</label>
+        <textarea class="wb-input" rows="6" name="custom_part" data-wb-profile-field="custom_part" placeholder="el7+/麒麟/UOS 填 kickstart part/volgroup/logvol；Ubuntu autoinstall 填 storage 片段；Ubuntu preseed 填 d-i partman 行" data-wb-advanced-part></textarea>
+        <div class="wb-toolbar">
+          <button type="button" class="wb-btn wb-btn--sm" data-wb-advanced-template>载入默认模板</button>
+          <span class="wb-pxe-hint" data-wb-advanced-template-hint></span>
+        </div>
+        <p class="wb-pxe-hint">仅接管分区：桌面包组、网络、口令、安装源仍由平台生成。logvol 必须带 --size / --percent / --useexisting，裸 --grow 会被后端拒绝。</p>
+      </div>
+    </div>
+  </div>
+</div>
+{{end}}
+
+{{define "pxeOsWindowsCredentialNote"}}
+<div data-wb-os-only="windows" data-wb-profile-group="os:windows"{{if not .IsWindows}} hidden{{end}}>
+  <div class="wb-form__field">
+    <label class="wb-field__label">Administrator 口令（Windows） <span class="wb-pxe-hint">写入首启应答文件，装完即可用该口令登录；仅保存在本机模板</span></label>
+    <input class="wb-input" type="password" name="win_admin_password" data-wb-profile-field="win_admin_password" autocomplete="new-password" placeholder="8～64 位可打印 ASCII，不含 @；留空=随机一次性口令（装完无法登录）">
+    <p class="wb-pxe-hint">留空时保持旧行为：每次渲染随机生成一次性口令并在首次登录轮换，该口令不落任何地方，装机后无法登录验证。填写后不再轮换，首启应答文件用完即删；口令不支持中文与 <code>@</code>。</p>
+  </div>
+  <p class="wb-pxe-hint">Linux 的 root 密码字段在 Windows 模式下被忽略；Windows 只认上面这一项。</p>
+</div>
+{{end}}
+
+{{define "pxeOsFieldsLinux"}}
+{{template "pxeOsLinuxDisk" .}}
+{{template "pxeOsLinuxDesktop" .}}
+{{template "pxeOsLinuxCustomPart" .}}
+{{end}}
+
+{{define "pxeOsFieldsWindows"}}
+{{template "pxeOsWindowsImage" .}}
+{{template "pxeOsWindowsDisk" .}}
+{{template "pxeOsWindowsCredentialNote" .}}
+{{end}}
+
+{{define "pxeOsFields"}}
+{{if .IsWindows}}{{template "pxeOsFieldsWindows" .}}{{else}}{{template "pxeOsFieldsLinux" .}}{{end}}
+{{end}}

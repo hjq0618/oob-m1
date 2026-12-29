@@ -1,0 +1,48 @@
+OOB-M1 分发包 · GPL 二进制合规说明
+==================================
+
+本分发包的 gpl-assets/ 目录包含以下第三方二进制。它们不属于本项目的
+0BSD 授权范围，各自按其原始许可证分发。
+
+文件                  版本 / 来源                                        许可证
+--------------------- --------------------------------------------------- --------
+undionly.kpxe         iPXE 官方构建 https://boot.ipxe.org/undionly.kpxe     GPLv2
+ipxe.efi              iPXE 官方构建 https://boot.ipxe.org/x86_64-efi/ipxe.efi   GPLv2
+snponly.efi           iPXE 官方构建 https://boot.ipxe.org/x86_64-efi/snponly.efi GPLv2
+ipxe-arm64.efi        iPXE 官方构建 https://boot.ipxe.org/arm64-efi/ipxe.efi    GPLv2
+wimboot               wimboot v2.9.0 https://github.com/ipxe/wimboot       GPLv2
+
+SHA256（分发前核对用，服务启动时会重新计算并写入资产目录的 manifest.json）
+--------------------- ----------------------------------------------------------
+undionly.kpxe         09b92d87ece68558e9190e47a5dcb53ed5bdea80a0fe725abeb6f8d042362b42
+ipxe.efi              36181cff986a155f96b9153a3f08f1254e9ef1d78395ef3ba5d1e56b498ef033
+snponly.efi           dba9e1629134c0bcf28b076f7dddbecd25b20c993e10778e62aa25cc0f7b704f
+ipxe-arm64.efi        0fd8dcc66033c62eb3104926088fc03db8b12b35934a3f4a4d2d51fa63a507d6
+wimboot               5f067ccdc4d084d5bf77b6c853bd0f8402dfc2b4cd1b103d358993ae97fae8e3
+
+GPLv2 源码提供（GPLv2 §3 义务）
+----------------------------
+本项目以「随二进制分发 + 提供源码获取途径」的方式履行 GPLv2 第 3 条：
+
+1. iPXE（GPLv2，含 undionly.kpxe / ipxe.efi / snponly.efi / ipxe-arm64.efi）
+   源码：https://github.com/ipxe/ipxe
+   官方源码快照：https://boot.ipxe.org/ 同站提供对应版本的源码包
+   构建方式：make bin/undionly.kpxe bin-x86_64-efi/ipxe.efi bin-x86_64-efi/snponly.efi bin-arm64-efi/ipxe.efi
+
+2. wimboot（GPLv2）
+   源码：https://github.com/ipxe/wimboot
+   本包内版本：v2.9.0（tag 可直接导出对应源码）
+
+如需本分发包内二进制的**逐字节对应源码快照**（而非上游仓库最新版），
+请按下述方式获取：以上游仓库对应 tag/commit 全量导出，并按上面列出的
+make 目标自行重建；构建产物的哈希应与本文件所列 SHA256 一致（iPXE 官方
+构建可能含未公开的构建时间戳差异，若不一致以上游官方发布为准）。
+
+说明
+----
+- 本项目自身代码为 0BSD（见 LICENSE），与上述 GPLv2 组件相互独立：
+  工具仅把二进制文件原样写入资产目录并通过 TFTP/HTTP 分发，不与自身代码
+  混合编译，因此不构成衍生作品。
+- 若所在组织不允许随包分发 GPL 二进制，可删除 gpl-assets/ 目录：服务启动
+  时自动跳过随包登记，页面仍提供官方下载地址与手动导入入口，功能不受影响。
+- 请勿修改这些二进制后重新分发；替换版本时请同步更新上面的 SHA256 与版本说明。

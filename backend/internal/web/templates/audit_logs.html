@@ -1,0 +1,140 @@
+<!-- E-83 审计查询页（根 id="audit-query"）｜筛选表单 + 统计 + 最近 100 行 + 导出/保留策略。
+     约束：绝不展示防篡改链字段（27 §5）；不回显任何内部字段名；口令/密文绝不出现；CSRF 双通道。
+     筛选为 hx-get 内页刷新；导出为原生 POST（触发浏览器下载，attachment 分发）。 -->
+<div id="audit-query" class="wb-card">
+  <h2 class="wb-card__title">审计日志</h2>
+
+  {{if .RangeError}}<p class="wb-error-summary" role="alert">{{.RangeError}}</p>{{end}}
+
+  <form id="audit-filter" class="wb-filter wb-filter--audit" hx-get="/audit" hx-target="#audit-query" hx-swap="outerHTML"
+        hx-push-url="true" hx-vals='{"page": 1}' data-wb-audit-convert>
+    <!-- GET 筛选表单不放 csrf 隐藏字段：htmx 会把表单字段序列化进 URL query，
+         令牌落到地址栏/历史记录属泄漏风险；只读查询由认证中间件兜底，写操作另有表单通道。 -->
+    <div class="wb-form__field">
+      <label class="wb-field__label">起始</label>
+      <div class="wb-dtp-field">
+        <input type="hidden" name="since" value="{{.Filter.Since}}">
+        <input class="wb-input" type="text" readonly data-wb-dtp placeholder="选择起始时间">
+      </div>
+    </div>
+    <div class="wb-form__field">
+      <label class="wb-field__label">截止</label>
+      <div class="wb-dtp-field">
+        <input type="hidden" name="until" value="{{.Filter.Until}}">
+        <input class="wb-input" type="text" readonly data-wb-dtp placeholder="选择截止时间">
+      </div>
+    </div>
+    <div class="wb-form__field">
+      <label class="wb-field__label" for="audit-op">操作</label>
+      <select class="wb-input" id="audit-op" name="op">
+        <option value="">全部</option>
+        {{range .OpOptions}}<option value="{{.Value}}"{{if eq .Value $.Filter.Op}} selected{{end}}>{{.Label}}</option>{{end}}
+      </select>
+    </div>
+    <div class="wb-form__field">
+      <label class="wb-field__label" for="audit-target-kind">目标类型</label>
+      <select class="wb-input" id="audit-target-kind" name="target_kind">
+        <option value="">全部</option>
+        {{range .KindOptions}}<option value="{{.Value}}"{{if eq .Value $.Filter.TargetKind}} selected{{end}}>{{.Label}}</option>{{end}}
+      </select>
+    </div>
+    <div class="wb-form__field">
+      <label class="wb-field__label" for="audit-target-id">目标 ID</label>
+      <input class="wb-input" id="audit-target-id" type="text" name="target_id" value="{{.Filter.TargetID}}">
+    </div>
+    <div class="wb-form__field">
+      <label class="wb-field__label" for="audit-request-id">请求 ID</label>
+      <input class="wb-input" id="audit-request-id" type="text" name="request_id" value="{{.Filter.RequestID}}">
+    </div>
+    <div class="wb-form__field">
+      <label class="wb-field__label" for="audit-size">每页</label>
+      <select class="wb-input" id="audit-size" name="size">
+        <option value="20"{{if eq .PageSize 20}} selected{{end}}>20</option>
+        <option value="50"{{if eq .PageSize 50}} selected{{end}}>50</option>
+        <option value="100"{{if eq .PageSize 100}} selected{{end}}>100</option>
+      </select>
+    </div>
+    <div class="wb-filter__actions">
+      <button type="submit" class="wb-btn wb-btn--primary">筛选</button>
+      <a class="wb-btn" href="/audit" hx-get="/audit" hx-target="#audit-query" hx-swap="outerHTML" hx-push-url="true">重置</a>
+    </div>
+  </form>
+  <p class="wb-pxe-hint">审计为写操作自动记录（登录、资产增删改、探活、电源、PXE 配置/启停/一键装机、模板、Profile、批量任务、保留策略）；导出按钮导出的是「当前筛选范围」内的记录。</p>
+  <p class="wb-pxe-hint">边界声明：Redfish 发现、资源校验、模板渲染、OEM 预览、引导链预检属只读预览，不登记审计；SOL 会话当前未登记（见遗留项）；审计导出已登记（op=export）。</p>
+
+  <div class="wb-stat-row">
+    <span>筛选后总量：{{.Stats.Total}}</span>
+    {{range .Stats.ByOpText}}<span class="wb-mono">{{.Label}}: {{.Count}}</span> {{end}}
+    {{range .Stats.ByResultText}}<span class="wb-mono">{{.Label}}: {{.Count}}</span> {{end}}
+  </div>
+
+  <div id="audit-table" class="wb-table-wrap">
+    <table class="wb-table">
+      <thead>
+        <tr><th>ID</th><th>时间</th><th>操作者</th><th>操作</th><th>目标</th><th>结果</th><th>说明</th></tr>
+      </thead>
+      <tbody>
+      {{range .Rows}}
+        <tr>
+          <td><a class="wb-link" href="/audit/{{.ID}}" hx-get="/audit/{{.ID}}" hx-target="#audit-result-slot" hx-swap="innerHTML">{{.ID}}</a></td>
+          <td><time datetime="{{.OccurredAt}}" data-wb-local-time>{{.OccurredAt}}</time></td>
+          <td>{{.ActorType}}</td>
+          <td>{{.OpText}}</td>
+          <td>{{.KindText}}{{if ne .TargetID 0}}#{{.TargetID}}{{end}}</td>
+          <td>{{.ResultText}}{{if ne .ErrorCode ""}} ({{.ErrorCode}}){{end}}</td>
+          <td>{{.DetailMasked}}</td>
+        </tr>
+      {{end}}
+      {{if not .Rows}}<tr><td colspan="7" class="wb-empty">暂无审计记录</td></tr>{{end}}
+      </tbody>
+    </table>
+  </div>
+
+  <!-- 筛选结果分页：与筛选表单共用 #audit-filter，点页时整块 #audit-query 换新（页码 1 起）。 -->
+  <div id="pagination" class="wb-pagination">
+    <span>共 {{.Stats.Total}} 条 · 第 {{.Page}} / {{.PageCount}} 页</span>
+    <div class="wb-pagination__pages">
+      <button type="button" class="wb-btn wb-btn--sm" hx-get="/audit" hx-target="#audit-query" hx-swap="outerHTML"
+              hx-push-url="true" hx-include="#audit-filter" hx-vals='{"page": {{.PrevPage}}}'{{if le .Page 1}} disabled{{end}}>上一页</button>
+      <span class="wb-pagination__current wb-mono">{{.Page}} / {{.PageCount}}</span>
+      <button type="button" class="wb-btn wb-btn--sm" hx-get="/audit" hx-target="#audit-query" hx-swap="outerHTML"
+              hx-push-url="true" hx-include="#audit-filter" hx-vals='{"page": {{.NextPage}}}'{{if ge .Page .PageCount}} disabled{{end}}>下一页</button>
+      <input id="page-jump" class="wb-input wb-input--sm" type="number" min="1" max="{{.PageCount}}" placeholder="页码" aria-label="跳转页码">
+      <button type="button" class="wb-btn wb-btn--sm" hx-get="/audit" hx-target="#audit-query" hx-swap="outerHTML"
+              hx-push-url="true" hx-include="#audit-filter"
+              hx-vals='js:{"page": Math.max(1, Math.min({{.PageCount}}, parseInt(document.getElementById("page-jump").value || "1", 10) || 1))}'>跳转</button>
+    </div>
+  </div>
+
+  <!-- 底部动作行：导出与日志清空同排（清空在导出右侧），保留策略单独成一排。 -->
+  <div class="wb-audit-actions">
+    <form method="POST" action="/audit/export">
+      <input type="hidden" name="csrf_token" value="{{.Base.CSRFToken}}">
+      <input type="hidden" name="since" value="{{.Filter.Since}}">
+      <input type="hidden" name="until" value="{{.Filter.Until}}">
+      <input type="hidden" name="op" value="{{.Filter.Op}}">
+      <input type="hidden" name="target_kind" value="{{.Filter.TargetKind}}">
+      <input type="hidden" name="target_id" value="{{.Filter.TargetID}}">
+      <input type="hidden" name="request_id" value="{{.Filter.RequestID}}">
+      <button type="submit" class="wb-btn">导出 CSV（范围=当前筛选）</button>
+    </form>
+    <!-- 日志清空：DELETE 全部 audit_logs（清空后链从 0 重新起链），二次确认后提交；
+         清空动作本身由审计中间件记一条 delete/audit 留痕，故清空后列表仍会有一条记录。 -->
+    <form hx-post="/audit/purge" hx-target="#audit-query" hx-swap="outerHTML"
+          hx-confirm="确认清空全部审计日志？将删除当前全部记录且不可撤销（清空动作本身会留一条 delete 记录，哈希链重新起链）。">
+      <input type="hidden" name="csrf_token" value="{{.Base.CSRFToken}}">
+      <button type="submit" class="wb-btn wb-btn--danger">日志清空</button>
+    </form>
+  </div>
+
+  <div class="wb-audit-actions">
+    <form hx-post="/audit/retention" hx-target="#toast-stack" hx-swap="beforeend" hx-confirm="确认记录保留策略？（审计表为只追加，绝不删除）">
+      <input type="hidden" name="csrf_token" value="{{.Base.CSRFToken}}">
+      <label class="wb-form__label">保留天数(30-1825)</label>
+      <input class="wb-input wb-input--days" type="number" name="days" value="180" min="30" max="1825">
+      <button type="submit" class="wb-btn">记录保留策略</button>
+    </form>
+  </div>
+
+  <div id="audit-result-slot"></div>
+</div>

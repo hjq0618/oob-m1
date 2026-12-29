@@ -1,0 +1,70 @@
+#!ipxe
+# OOB-M1 SUSE AutoYaST 引导菜单（随包生成，纯文本）。
+# 本菜单走 SUSE 安装器 + AutoYaST 通道：
+#   autoyast : SUSE 内核 + autoyast=<AutoYaST XML URL> + install=<安装树目录>
+# 关键区别：SUSE 不认 RHEL 的 inst.ks/inst.repo，也不读 d-i 的
+# preseed/url；AutoYaST 是独立 XML schema，由 answer/<mac>.xml 下发。
+#
+# 内核文件名：SUSE 介质通常是 boot/x86_64/loader/linux 与 initrd，不是
+# RHEL 的 vmlinuz；因此 imgargs 的首个镜像名必须是 linux，initrd= 也写 initrd。
+#
+# 网络：DHCP 模式下注入 ip=dhcp；静态模式下注入内核 ip= 形式参数，并由
+# AutoYaST 的静态网络节点再次确认（避免网络没起来时拉不到答案文件）。
+#
+# 所有 / 、： 等字符只出现在已校验的组件里（substitute 之前由 ipxeSafe 与
+# validateCompositeValue 校验 BASE_URL / KERNEL / INITRD / ANSWER / INSTALL_URL）。
+#
+# 进入安装项后固定 5 秒倒计时，可按 Ctrl-B 进 shell 排查。
+:start
+menu OOB-M1 SUSE AutoYaST: @@OS_TYPE@@ @@OS_VERSION@@  mac ${net0/mac}  target @@TARGET_IP@@
+item --gap -- ------------------------------------------------
+item local          Boot from local disk (default, safe)
+item linux_install  Install SUSE @@OS_VERSION@@ (AutoYaST) - ERASES TARGET DISK
+item shell          iPXE shell
+# --timeout 单位是 1/100 秒；3000 = 30 秒，默认停在本机硬盘引导。
+choose --default local --timeout 3000 selected || goto local
+goto ${selected}
+
+:local
+# UEFI: sanboot only drives BIOS INT13 - hand back to firmware boot order.
+iseq ${platform} efi || goto local_bios
+exit
+:local_bios
+sanboot --drive 0x80 || exit
+
+:linux_install
+@@INSTALL_SOURCE_NOTE@@
+echo Starting in 5s - Ctrl-B for shell, power off to abort
+sleep 5
+# SUSE 的自动安装入口是 autoyast=；install= 指向含 repodata 的安装树目录。
+# 内核参数必须直接挂在 kernel 行：实测 iPXE 的 imgargs 不会把 autoyast=
+# 交给 Linux 内核，安装器因此不会拉取 AutoYaST XML。
+# UEFI 分支额外带 initrd=initrd：iPXE 的 EFI Linux loader 不会通过 boot_params
+# 传递 initrd 名，内核需要从命令行拿到它，否则会 panic。
+iseq ${platform} efi || goto bios_kernel
+kernel @@BASE_URL@@@@KERNEL@@ @@IMGARGS_NET@@ autoyast=@@BASE_URL@@@@ANSWER@@ install=@@INSTALL_URL@@ self_update=0 console=tty0 initrd=initrd
+initrd @@BASE_URL@@@@INITRD@@
+goto boot_now
+
+:bios_kernel
+# 关键：PXE 安装树没有 update/ 仓库，安装器自更新默认开启会去访问
+# download.opensuse.org，在隔离网段里长时间挂起后中止整个 AutoYaST。
+# self_update=0 与 profile 的 <self_update>false</self_update> 双保险关闭。
+kernel @@BASE_URL@@@@KERNEL@@ @@IMGARGS_NET@@ autoyast=@@BASE_URL@@@@ANSWER@@ install=@@INSTALL_URL@@ self_update=0 console=tty0
+initrd @@BASE_URL@@@@INITRD@@
+
+:boot_now
+boot || goto failed
+goto done
+
+:shell
+shell
+goto start
+
+:failed
+echo Boot failed: check install media and OOB-M1 service status.
+prompt Press any key to return to the menu... || goto start
+goto start
+
+:done
+exit

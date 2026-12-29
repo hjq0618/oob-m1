@@ -1,0 +1,20 @@
+{
+  "_source": "华为 iBMC Redfish 接口参考 23（信息支持站点 EDOC1000126991，Redfish 资源树）：/redfish/v1/Managers/{manager_id}/VirtualMedia 为 VirtualMedia 集合路径；/redfish/v1/Managers/{manager_id}/VirtualMedia/CD 支持 GET/PATCH；CD 下 OEM 动作在 /VirtualMedia/CD/Oem/Huawei/Actions/VirtualMedia.VmmControl。响应中的 OEM 键名一律为 Huawei。",
+  "_doc_kind": "service-root",
+  "payload": {
+    "@odata.id": "/redfish/v1",
+    "@odata.type": "#ServiceRoot.v1_5_1.ServiceRoot",
+    "Id": "RootService",
+    "Name": "Root Service",
+    "RedfishVersion": "1.20.0",
+    "UUID": "92384634-2938-2342-8820-489239905423",
+    "Systems": { "@odata.id": "/redfish/v1/Systems" },
+    "Managers": { "@odata.id": "/redfish/v1/Managers" },
+    "Oem": {
+      "Huawei": {
+        "ProductName": "FusionServer",
+        "BMCVersion": "iBMC"
+      }
+    }
+  }
+}

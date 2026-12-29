@@ -1,0 +1,21 @@
+<!-- E-82 批量任务明细轮询片段（根 id="batch-items"）｜hx-trigger 每 5s 由详情页驱动。
+     仅展示资产 ID / 阶段 / 尝试次数 / 结果 / 说明；绝不展示口令或凭据。 -->
+<div id="batch-items" class="wb-table-wrap">
+  <table class="wb-table">
+    <thead>
+      <tr><th>资产</th><th>阶段</th><th>尝试</th><th>结果</th><th>说明</th><th>更新</th></tr>
+    </thead>
+    <tbody>
+    {{range .Job.Items}}
+      <tr>
+        <td>{{.AssetID}}</td>
+        <td>{{.Stage}}</td>
+        <td>{{.Attempts}}</td>
+        <td>{{if eq .Stage "成功"}}成功{{else if eq .Stage "失败"}}失败{{else if eq .Stage "已取消"}}已取消{{else if eq .Stage "跳过"}}跳过{{else}}{{.Stage}}{{end}}</td>
+        <td>{{.LastError}}{{.LastDetail}}</td>
+        <td><time datetime="{{.UpdatedAt}}" data-wb-local-time>{{.UpdatedAt}}</time></td>
+      </tr>
+    {{end}}
+    </tbody>
+  </table>
+</div>

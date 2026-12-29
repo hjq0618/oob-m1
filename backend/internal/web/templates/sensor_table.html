@@ -1,0 +1,22 @@
+<!-- C-IPMI-Sensors（M2 E-22）｜唯一根 id="sensor-table"
+     传感器归一化表；Status 色映射：ok 绿 / warn 黄 / crit 红 / na 灰。
+     Raw 仅前端展示，不进日志；本片段绝不承载凭据 / 口令 / 密文。 -->
+<div id="sensor-table" class="wb-sensor-region">
+  <table class="wb-table">
+    <thead>
+      <tr><th>名称</th><th>值</th><th>单位</th><th>状态</th></tr>
+    </thead>
+    <tbody>
+      {{range .Readings}}
+      <tr>
+        <td>{{.Name}}</td>
+        <td class="wb-mono">{{.Value}}</td>
+        <td>{{.Unit}}</td>
+        <td><span class="wb-badge wb-badge--{{if eq .Status "ok"}}success{{else if eq .Status "warn"}}warning{{else if eq .Status "crit"}}danger{{else}}neutral{{end}}">{{.Status}}</span></td>
+      </tr>
+      {{else}}
+      <tr><td colspan="4" class="wb-empty">暂无传感器数据</td></tr>
+      {{end}}
+    </tbody>
+  </table>
+</div>

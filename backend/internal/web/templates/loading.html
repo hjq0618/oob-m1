@@ -1,0 +1,14 @@
+<!-- C-18 LoadingIndicator（UI §8.1）｜唯一根 id="loading"
+     variant = skeleton | spinner | button；aria-busy="true"；按钮处理中文案由 app.js 统一切换。
+     仅随 htmx 请求生命周期显示，不做任何自动探活、不做自动轮询。 -->
+<div id="loading" class="wb-loading" role="status" aria-live="polite" aria-busy="true">
+  {{if eq .Variant "skeleton"}}
+  <div class="wb-skeleton" aria-hidden="true"></div>
+  <div class="wb-skeleton" aria-hidden="true"></div>
+  <div class="wb-skeleton" aria-hidden="true"></div>
+  {{else if eq .Variant "button"}}
+  <span class="wb-spinner" aria-hidden="true"></span><span data-i18n="TXT.BUSY_GENERIC">处理中…</span>
+  {{else}}
+  <span class="wb-spinner" aria-hidden="true"></span><span data-i18n="TXT.BUSY_LOADING">加载中…</span>
+  {{end}}
+</div>

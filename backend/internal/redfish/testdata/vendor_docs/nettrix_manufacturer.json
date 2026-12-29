@@ -1,0 +1,11 @@
+{
+  "_source": "宁畅 R840/R610/R620/R640 G50 产品文档（nettrix.com.cn）：仅声明“集成 BMC、支持 Redfish/SNMP/IPMI2.0、iKVM/HTML5 虚拟媒体重定向”，未公开 Redfish 接口手册，故虚拟媒体究竟在 Managers 侧还是 Systems 侧无法由文档确证，也未取得其 OEM 键名。此处只用产品文档可确证的字段构造厂商识别输入，路径预期留空（走未见厂商的双路径回退）。",
+  "_doc_kind": "manufacturer-only",
+  "payload": {
+    "@odata.id": "/redfish/v1",
+    "@odata.type": "#ServiceRoot.v1_5_1.ServiceRoot",
+    "Id": "RootService",
+    "Name": "Root Service",
+    "Oem": { "Nettrix": { "ProductName": "R840 G50" } }
+  }
+}

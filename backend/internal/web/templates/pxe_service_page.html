@@ -1,0 +1,35 @@
+<!-- P-PXE-Service 装机服务页 / GET /pxe-service｜唯一根 id="page-pxe-service"
+     内容只含两块：① 数据面配置（监听地址 / 端口 / 地址池，置顶但默认收起——先配好数据面再谈启停，
+       点摘要行展开，不占满屏）；
+     ② 服务状态行（含诊断 / 监听摘要，两个开关 启用总闸 / 服务启停 就在其中；
+       「通用引导」开关已下线：准入为空时恒定 fail-closed，不再有全网放开旁路）。
+     准入登记表不在本页展示（也不增删）：统一在「一键装机 → ② 准入清单」。
+     数据面配置与装机链解耦：保存只影响 PXE 数据面监听，不触碰主 Web 监听。 -->
+<section id="page-pxe-service" class="wb-page">
+  <div class="wb-page__head">
+    <div>
+      <h1 class="wb-page__title">装机服务</h1>
+      <p class="wb-page__subtitle">先配数据面（监听地址 / 端口 / 地址池，默认收起），再启停服务与总闸；停用只停应答与在跑任务，准入保留。准入的登记与增删在「一键装机 → ② 准入清单」。</p>
+    </div>
+  </div>
+
+  <div class="wb-stack">
+  <section class="wb-pxe-section">
+    <details class="wb-config-group wb-config-group--flush">
+      <summary class="wb-pxe-section__title">数据面配置（监听地址 / 端口 / 地址池）</summary>
+      <div class="wb-config-group__body">
+        <p class="wb-pxe-hint"><strong>off：</strong>不占 67 端口、不提供 DHCP 应答；TFTP/HTTP/NFS 文件服务仍运行，仅用于手动引导与调试。</p>
+        <p class="wb-pxe-hint"><strong>proxy：</strong>对已登记目标补送引导参数，不分配独立地址（yiaddr 为 0）、不提供地址池；网段内需另有 DHCP 服务器。</p>
+        <p class="wb-pxe-hint"><strong>standalone：</strong>对准入清单里的每台目标各应答并分配它自己的保留地址（多台可同时装机），清单外的 MAC 一律忽略。</p>
+        {{template "pxe_config.html" .Config}}
+      </div>
+    </details>
+  </section>
+
+  {{template "pxe_service.html" .Service}}
+  </div>
+
+  <p class="wb-pxe-hint">职责边界：准入只由「一键装机 → ② 准入清单」增删；产物与地址随「这次装机」走 —— 停用服务 = 停监听 + 终止在跑任务（删各台本次产物、归还地址，准入全保留）；⑤ 终止任务 = 删该台产物 + 归还地址 + 准入保留。</p>
+</section>
+
+<script src="/static/pxe_service.js" defer></script>

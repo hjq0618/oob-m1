@@ -1,0 +1,45 @@
+<!-- 厂商驱动资料库列表片段（根 id="driver-list"）｜内置 + 手工条目，支持搜索/改/删/恢复内置。 -->
+<div id="driver-list" data-wb-driver-list>
+  <div class="wb-toolbar">
+    <span class="wb-muted" data-driver-count>共 {{len .Links}} 条</span>
+    <span class="wb-muted" data-driver-match hidden></span>
+  </div>
+  <div class="wb-table-wrap">
+  <table class="wb-table wb-driver-table" data-wb-driver-table>
+    <thead>
+      <tr>
+        <th>厂商 / 类别</th><th>产品与适用</th><th>下载入口</th><th>操作</th>
+      </tr>
+    </thead>
+    <tbody>
+    {{range .Links}}
+      <tr data-driver-row>
+        <td>
+          {{.Vendor}}
+          <div class="wb-muted">{{if eq .Category "nic"}}网卡{{else if eq .Category "storage"}}存储 / HBA / RAID{{else}}综合（网卡 / 存储）{{end}} · {{if eq .Source "builtin"}}内置{{else}}手工{{end}}</div>
+        </td>
+        <td>
+          {{.Product}}
+          {{if .Note}}<div class="wb-muted">{{.Note}}</div>{{end}}
+          <div class="wb-muted">适用：{{if .OSScope}}{{.OSScope}}{{else}}以官网为准{{end}}{{if and .VersionNote (ne .VersionNote "以官网当前发布为准")}} · {{.VersionNote}}{{end}}</div>
+        </td>
+        <td>
+          <a class="wb-link" href="{{.URL}}" target="_blank" rel="noopener noreferrer">官网下载</a>
+          {{if .DocURL}}<a class="wb-link" href="{{.DocURL}}" target="_blank" rel="noopener noreferrer">文档</a>{{end}}
+        </td>
+        <td>
+          <button type="button" class="wb-btn wb-btn--sm"
+                  hx-get="/profile/drivers/{{.ID}}/edit" hx-target="#form-slot" hx-swap="innerHTML">修改</button>
+          <button type="button" class="wb-btn wb-btn--sm wb-btn--danger"
+                  hx-post="/profile/drivers/{{.ID}}/delete" hx-target="#driver-list" hx-swap="outerHTML"
+                  hx-confirm="确认删除「{{.Vendor}} · {{.Product}}」这条驱动入口？删除后可用「恢复内置」找回内置条目。">删除</button>
+        </td>
+      </tr>
+    {{end}}
+      <tr data-driver-empty hidden>
+        <td colspan="4" class="wb-muted">没有匹配的驱动链接，换个关键词试试。</td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+</div>

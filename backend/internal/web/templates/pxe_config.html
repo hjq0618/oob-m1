@@ -1,0 +1,75 @@
+<!-- C-PXE-Config（M4 E-54 结果片段）｜唯一根 id="pxe-config"
+     根 id 与 hx-target 同名，由后端 HX-Reswap: outerHTML 整体替换；模板侧不写 hx-swap。
+     配置值为数据面监听配置，允许在表单回显（BR-PXE-15），但绝不插值进任何 Toast / 日志。
+     不提供可修改主 Web 绑定的字段；表单自带 csrf_token 隐藏字段。 -->
+<div id="pxe-config" class="wb-pxe-region">
+  {{if .ConfigSourceNote}}<p class="wb-pxe-hint" data-wb-config-source>{{.ConfigSourceNote}}</p>{{end}}
+  <form id="pxe-config-form" class="wb-pxe-form" method="post" action="/pxe/config" data-wb-nic-link>
+    <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+    <div class="wb-form__grid">
+      <div class="wb-field">
+        <label class="wb-field__label" for="pxe-cfg-bind">监听地址（本机网卡 IP）</label>
+        <select class="wb-select" id="pxe-cfg-bind" name="bind" data-wb-nic-select>
+          <option value=""{{if eq .Bind ""}} selected{{end}}>请选择本机网卡 IP</option>
+          {{range .NICDetail}}
+          <option value="{{.IP}}" data-mask="{{.Mask}}" data-gw="{{.Gateway}}" data-pool-from="{{.PoolFrom}}" data-pool-to="{{.PoolTo}}" data-prefix="{{.Prefix}}"{{if eq .IP $.Bind}} selected{{end}}>{{.IP}}（{{.Name}} {{.Mask}}）</option>
+          {{end}}
+        </select>
+        <span class="wb-field__hint">选择本工具所在电脑在装机网段的 IP；不得填通配地址（0.0.0.0）或回环（127.0.0.1）</span>
+      </div>
+      <div class="wb-field">
+        <label class="wb-field__label" for="pxe-cfg-dhcp-port">DHCP 端口</label>
+        <input class="wb-input" id="pxe-cfg-dhcp-port" type="number" name="dhcp_port" min="1" max="65535" value="{{if gt .DHCPPort 0}}{{.DHCPPort}}{{end}}" placeholder="1–65535">
+      </div>
+      <div class="wb-field">
+        <label class="wb-field__label" for="pxe-cfg-tftp-port">TFTP 端口</label>
+        <input class="wb-input" id="pxe-cfg-tftp-port" type="number" name="tftp_port" min="1" max="65535" value="{{if gt .TFTPPort 0}}{{.TFTPPort}}{{end}}" placeholder="1–65535">
+      </div>
+      <div class="wb-field">
+        <label class="wb-field__label" for="pxe-cfg-http-port">HTTP 端口</label>
+        <input class="wb-input" id="pxe-cfg-http-port" type="number" name="http_port" min="1" max="65535" value="{{if gt .HTTPPort 0}}{{.HTTPPort}}{{end}}" placeholder="1–65535">
+      </div>
+      <div class="wb-field">
+        <label class="wb-field__label" for="pxe-cfg-dhcp-mode">DHCP 模式</label>
+        <select class="wb-select" id="pxe-cfg-dhcp-mode" name="dhcp_mode">
+          <option value="off"{{if eq .DHCPMode "off"}} selected{{end}}>off（默认，仅 TFTP / HTTP）</option>
+          <option value="proxy"{{if eq .DHCPMode "proxy"}} selected{{end}}>proxy（proxyDHCP，不分配 IP）</option>
+          <option value="standalone"{{if eq .DHCPMode "standalone"}} selected{{end}}>standalone（完整分配 IP，需额外确认）</option>
+        </select>
+        <span class="wb-field__hint">standalone 完整分配 IP 时需独占 UDP 67，不能与 VMnet1 的 VMware DHCP 同时启用</span>
+      </div>
+      <div class="wb-field">
+        <label class="wb-field__label" for="pxe-cfg-next-server">next-server（IP 字面量）</label>
+        <input class="wb-input" id="pxe-cfg-next-server" type="text" name="next_server" value="{{.NextServer}}" placeholder="iPXE 拉取资源的服务器地址" autocomplete="off">
+      </div>
+      <div class="wb-field">
+        <label class="wb-field__label" for="pxe-cfg-pool-from">地址池起始（含）</label>
+        <input class="wb-input" id="pxe-cfg-pool-from" type="text" name="pool_from" value="{{.PoolFrom}}" placeholder="留空 = 同网段 .98" autocomplete="off" data-wb-pool-from>
+      </div>
+      <div class="wb-field">
+        <label class="wb-field__label" for="pxe-cfg-pool-to">地址池结束（含）</label>
+        <input class="wb-input" id="pxe-cfg-pool-to" type="text" name="pool_to" value="{{.PoolTo}}" placeholder="留空 = 同网段 .127" autocomplete="off" data-wb-pool-to>
+      </div>
+      <div class="wb-field">
+        <label class="wb-field__label" for="pxe-cfg-asset-dir">资源目录</label>
+        <input class="wb-input" id="pxe-cfg-asset-dir" type="text" name="asset_dir" value="{{.AssetDir}}" placeholder="留空则用 exe 同目录 pxe-assets" autocomplete="off">
+      </div>
+      <div class="wb-field">
+        <label class="wb-field__label" for="pxe-cfg-sb">Secure Boot 模式</label>
+        <select class="wb-select" id="pxe-cfg-sb" name="secure_boot_mode">
+          <option value="disable_sb"{{if eq .SecureBootMode "disable_sb"}} selected{{end}}>disable_sb</option>
+          <option value="signed_shim"{{if eq .SecureBootMode "signed_shim"}} selected{{end}}>signed_shim</option>
+        </select>
+      </div>
+      <div class="wb-field">
+        <label class="wb-field__label" for="pxe-cfg-timeout">任务超时</label>
+        <input class="wb-input" id="pxe-cfg-timeout" type="text" name="task_timeout" value="{{.TaskTimeout}}" placeholder="如 15m" autocomplete="off">
+      </div>
+    </div>
+    <div class="wb-toolbar">
+      <button type="button" class="wb-btn wb-btn--primary" hx-post="/pxe/config" hx-target="#pxe-config" hx-include="#pxe-config-form" data-wb-submit>保存配置</button>
+    </div>
+  </form>
+  <p class="wb-pxe-hint">地址池（standalone 专用）：每台准入目标从这里各拿一个保留地址，容量 <span class="wb-mono">30</span> 台。当前生效：<span class="wb-mono">{{if .PoolHint}}{{.PoolHint}}{{else}}—（未选择监听地址）{{end}}</span>；默认避开 <span class="wb-mono">.128–.254</span> 这段常见 DHCP 区间。</p>
+  <p class="wb-pxe-hint">配置仅作用于 PXE 数据面：服务运行中保存会立即按新端口/网段重建监听（先停后启，失败会提示具体原因）；服务未启用时保存后需在「装机服务」页启用才会生效。保存不会触碰主 Web 监听。</p>
+</div>

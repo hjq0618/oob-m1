@@ -1,0 +1,48 @@
+<!-- C-RF-VMedia（M3 虚拟介质）｜唯一根 id="redfish-vmedia"
+     根元素用 htmx 原生轮询（every 5s）刷新介质状态，不使用自有循环定时器。
+     挂载 / 卸载为高危写动作，首次提交由服务端返回 #dialog-slot 二次确认；
+     每行表单自带 vm_id 与 csrf_token 隐藏字段（DEC-03 双通道兜底），并带 data-wb-submit。
+     介质字段均为 BMC 返回字符串，由模板变量自动转义渲染。 -->
+<div id="redfish-vmedia" class="wb-redfish-region"
+     hx-post="/assets/{{.AssetID}}/redfish/vmedia/status"
+     hx-trigger="every 5s"
+     hx-target="#redfish-vmedia"
+     hx-swap="innerHTML">
+  <table class="wb-table">
+    <thead>
+      <tr><th>介质</th><th>挂载状态</th><th>镜像 URI</th><th>连接方式</th><th>介质类型</th><th>操作</th></tr>
+    </thead>
+    <tbody>
+      {{range .Result.Media}}
+      <tr>
+        <td>{{if .Name}}{{.Name}}{{else}}未知介质{{end}}</td>
+        <td>{{if .Inserted}}<span class="wb-badge wb-badge--success">已挂载</span>{{else}}<span class="wb-badge wb-badge--neutral">未挂载</span>{{end}}</td>
+        <td class="wb-mono">{{if .ImageURI}}{{.ImageURI}}{{else}}—{{end}}</td>
+        <td>{{if .ConnectedVia}}{{.ConnectedVia}}{{else}}—{{end}}</td>
+        <td>{{if .MediaType}}{{.MediaType}}{{else if .MediaTypes}}{{.MediaTypes}}{{else}}CD-ROM{{end}}</td>
+        <td>
+          <span class="wb-row-actions">
+            <form class="wb-inline-form" method="post" action="/assets/{{$.AssetID}}/redfish/vmedia/mount"
+                  hx-post="/assets/{{$.AssetID}}/redfish/vmedia/mount" hx-trigger="submit"
+                  hx-target="#dialog-slot" hx-swap="innerHTML" data-wb-busy-region>
+              <input type="hidden" name="csrf_token" value="{{$.CSRFToken}}">
+              <input type="hidden" name="vm_id" value="{{.ID}}">
+              <input class="wb-input" type="text" name="image_uri" placeholder="镜像 URI" aria-label="镜像 URI">
+              <button type="submit" class="wb-btn wb-btn--sm wb-btn--danger" data-wb-submit><span data-wb-label>挂载</span></button>
+            </form>
+            <form class="wb-inline-form" method="post" action="/assets/{{$.AssetID}}/redfish/vmedia/unmount"
+                  hx-post="/assets/{{$.AssetID}}/redfish/vmedia/unmount" hx-trigger="submit"
+                  hx-target="#dialog-slot" hx-swap="innerHTML" data-wb-busy-region>
+              <input type="hidden" name="csrf_token" value="{{$.CSRFToken}}">
+              <input type="hidden" name="vm_id" value="{{.ID}}">
+              <button type="submit" class="wb-btn wb-btn--sm wb-btn--danger" data-wb-submit><span data-wb-label>卸载</span></button>
+            </form>
+          </span>
+        </td>
+      </tr>
+      {{else}}
+      <tr><td colspan="6" class="wb-empty">暂无虚拟介质</td></tr>
+      {{end}}
+    </tbody>
+  </table>
+</div>

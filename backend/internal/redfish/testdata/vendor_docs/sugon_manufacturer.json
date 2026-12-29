@@ -1,0 +1,11 @@
+{
+  "_source": "中科曙光（Sugon）产品文档仅声明支持 IPMI2.0/SOL/KVM Over IP/虚拟媒介与 Web BMC，未公开 Redfish 接口手册，也未检索到其 OEM 键名。仅以产品线名称构造识别输入。",
+  "_doc_kind": "manufacturer-only",
+  "payload": {
+    "@odata.id": "/redfish/v1",
+    "@odata.type": "#ServiceRoot.v1_5_1.ServiceRoot",
+    "Id": "RootService",
+    "Name": "Root Service",
+    "Oem": { "Sugon": { "ProductName": "I620-G30" } }
+  }
+}

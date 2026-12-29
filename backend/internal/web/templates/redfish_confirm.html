@@ -1,0 +1,33 @@
+<!-- C-RF-Confirm（M3 通用高危二次确认）｜唯一根 id="dialog-slot"
+     #dialog-slot 是 appshell 固定槽位，位于 #main 之外；本片段仅填充其内容，不重复放置其他固定挂载点。
+     提交走 hx-post 同动作路径，带 confirm 与 csrf_token 隐藏字段（DEC-03 双通道）；
+     透传字段仅作隐藏项，由模板变量渲染并自动转义，绝不承载凭据 / 口令 / 密文 / 主密钥。
+     取消按钮复用 app.js 的对话框关闭委托，清空 #dialog-slot。 -->
+<div id="dialog-slot" class="wb-dialog-slot">
+  {{$resultTarget := "#redfish-power"}}
+  {{if eq .Action "vmedia/mount"}}{{$resultTarget = "#redfish-vmedia"}}{{else if eq .Action "vmedia/unmount"}}{{$resultTarget = "#redfish-vmedia"}}{{else if eq .Action "firmware/update"}}{{$resultTarget = "#redfish-firmware"}}{{end}}
+  <div class="wb-dialog-overlay" data-wb-dialog-close>
+    <div class="wb-dialog" role="dialog" aria-modal="true" aria-labelledby="redfish-confirm-title">
+      <h2 class="wb-dialog__title" id="redfish-confirm-title"><span aria-hidden="true">&#9888;</span> {{.Title}}</h2>
+      <div class="wb-dialog__body">
+        <div class="wb-dialog__target">
+          <div>动作：<span class="wb-readonly__value wb-mono">{{.Action}}</span></div>
+        </div>
+        <div class="wb-dialog__warn">{{.Summary}}</div>
+        <form id="redfish-confirm-form" method="post" action="/assets/{{.AssetID}}/redfish/{{.Action}}"
+              hx-post="/assets/{{.AssetID}}/redfish/{{.Action}}"
+              hx-target="{{$resultTarget}}" hx-swap="innerHTML" data-wb-busy-region>
+          <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+          <input type="hidden" name="confirm" value="1">
+          {{range .Fields}}<input type="hidden" name="{{.Name}}" value="{{.Value}}">{{end}}
+          <div class="wb-dialog__actions">
+            <button type="button" class="wb-btn" data-wb-dialog-close data-wb-autofocus>取消</button>
+            <button type="submit" class="wb-btn wb-btn--danger" data-wb-submit>
+              <span data-wb-label>确认执行</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>

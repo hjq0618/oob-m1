@@ -1,0 +1,72 @@
+<!-- E-79 批量任务列表（根 id="batch-list"）｜只读 + 创建表单。
+     约束：无内联脚本、无外部 URL、口令/凭据绝不出现在此；hx-trigger 轮询仅在明细页。
+     CSRF 走表单字段兜底通道（D-05 双通道）。 -->
+<div id="batch-list" class="wb-card">
+  <h2 class="wb-card__title">批量编排</h2>
+
+  <!-- 页内 tab：与资产管理页同族；本页只做资产级批量操作，装机统一走「一键装机」②→③→④。 -->
+  <nav class="wb-tabs" aria-label="资产管理子页">
+    <a class="wb-nav__link" href="/assets" hx-get="/assets" hx-target="#main" hx-swap="innerHTML" hx-push-url="true">资产清单</a>
+    <a class="wb-nav__link wb-nav__link--active" href="/batch" hx-get="/batch" hx-target="#main" hx-swap="innerHTML" hx-push-url="true">批量编排</a>
+  </nav>
+
+  <!-- 通用批量任务（开机 / 关机 / PXE 启动 / 探活）：本页只做资产级批量操作（开机/关机/PXE 启动/探活），不负责装机；装机统一走「一键装机」的 ②→③→④ 流程。 -->
+  <h3 class="wb-pxe-section__title" id="batch-generic-title">通用批量任务（开机 / 关机 / PXE 启动 / 探活）</h3>
+  <p class="wb-pxe-hint">此处按动作直接创建资产级批量任务；其中『下次 PXE 启动』仅设置目标机下一次从 PXE 引导，<strong>不套用任何装机方案、不生成引导产物</strong>。要真正装机请走「一键装机」：② 登记 → ③ 备料 → ④ 下发。</p>
+
+  <form id="batch-create" class="wb-form" hx-post="/batch" hx-target="#batch-list" hx-swap="outerHTML">
+    <input type="hidden" name="csrf_token" value="{{.Base.CSRFToken}}">
+    <div class="wb-form__row">
+      <label class="wb-form__label">动作</label>
+      <select class="wb-input" name="action" required>
+        <option value="power-on">开机</option>
+        <option value="power-off">关机</option>
+        <option value="pxe-once">下次 PXE 启动</option>
+        <option value="probe">端口探活</option>
+      </select>
+    </div>
+    <div class="wb-form__row">
+      <label class="wb-form__label">资产 ID（逗号/空格分隔）</label>
+      <input class="wb-input" type="text" name="asset_ids" placeholder="例如 1,2,3" required>
+    </div>
+    <div class="wb-form__row">
+      <label class="wb-form__label">备注</label>
+      <input class="wb-input" type="text" name="note">
+    </div>
+    <button type="submit" class="wb-btn wb-btn--primary">创建任务</button>
+  </form>
+
+  {{if .Jobs}}
+  <div class="wb-toolbar">
+    <label class="wb-field__label" for="batch-status-filter">状态筛选</label>
+    <select id="batch-status-filter" class="wb-select" data-wb-row-filter="2" data-wb-row-filter-table="#batch-jobs-table">
+      <option value="">全部状态</option>
+      <option value="queued">排队中</option>
+      <option value="running">运行中</option>
+      <option value="completed">已完成</option>
+      <option value="canceled">已取消</option>
+      <option value="interrupted">已中断</option>
+    </select>
+  </div>
+  <table class="wb-table" id="batch-jobs-table">
+    <thead>
+      <tr><th>任务</th><th>动作</th><th>状态</th><th>进度</th><th>失败数</th><th>创建时间</th><th>操作</th></tr>
+    </thead>
+    <tbody>
+    {{range .Jobs}}
+      <tr>
+        <td><a class="wb-link" href="/batch/{{.ID}}" hx-get="/batch/{{.ID}}" hx-target="#main" hx-swap="innerHTML" hx-push-url="true">{{.ID}}</a></td>
+        <td>{{.Action}}</td>
+        <td>{{.Status}}</td>
+        <td>{{len .Items}} 项</td>
+        <td>{{if .FailedCount}}<span class="wb-badge wb-badge--danger">{{.FailedCount}}</span>{{else}}0{{end}}</td>
+        <td><time datetime="{{.CreatedAt}}" data-wb-local-time>{{.CreatedAt}}</time></td>
+        <td><a class="wb-link" href="/batch/{{.ID}}" hx-get="/batch/{{.ID}}" hx-target="#main" hx-swap="innerHTML" hx-push-url="true">查看</a></td>
+      </tr>
+    {{end}}
+    </tbody>
+  </table>
+  {{else}}
+  <div class="wb-empty">暂无批量任务</div>
+  {{end}}
+</div>

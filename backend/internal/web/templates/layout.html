@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<!-- C-01 AppShell 整页模板（E-01 GET /）——本目录唯一允许输出完整 HTML 文档的模板。
+     唯一真源：project/frontend/templates/layout.html；由 sync_static.sh 镜像到后端 embed 目录。
+     ViewModel 字段契约见 project/frontend/README.md：.CSRFToken / .Title / .Version / .ActiveNav / .Content
+     .Content 须为 template.HTML（已渲染的 P-01/P-02/P-04 页面片段），避免 html/template 二次转义。
+     4 个固定挂载点 #form-slot / #dialog-slot / #import-report / #toast-stack 均在 #main 之外。
+     约束：无内联脚本标签、片段不重复引入 CSS/JS、全部资源本地化、无外部 URL。 -->
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="csrf-token" content="{{.CSRFToken}}">
+<meta name="referrer" content="no-referrer">
+<title>{{.Title}}</title>
+<link rel="stylesheet" href="/static/app.css">
+<script src="/static/htmx.min.js" defer></script>
+<script src="/static/app.js" defer></script>
+</head>
+<body class="wb-app">
+
+<!-- C-02 WarningBanner：未认证时 B-01 冻结原文一字不改；认证启用后改为如实提示 -->
+{{if .AuthEnabled}}
+<!-- 认证已启用属常态告知而非风险警示：降为一行小字（原文不删、不可关闭、断点下仍展示） -->
+<div id="warning-banner" class="wb-banner wb-banner--quiet" role="alert">
+  <span>已启用口令认证，仅本机管理员可访问</span>
+</div>
+{{else}}
+<div id="warning-banner" class="wb-banner" role="alert">
+  <span class="wb-banner__icon" aria-hidden="true">&#9888;</span>
+  <span data-i18n="TXT.WARN_NO_AUTH">未启用认证，仅限本机可信环境使用</span>
+</div>
+{{end}}
+
+<!-- C-03 ProbeNotice：EX-29 冻结原文常驻；默认收起，<summary> 的一行摘要即完整原文，展开为 EX-29 说明行 -->
+<details id="probe-notice" class="wb-notice wb-notice--collapsed">
+  <summary>
+    <span class="wb-notice__icon" aria-hidden="true">&#9432;</span>
+    <span data-i18n="TXT.PROBE_NOTICE">当前仅检测 TCP 端口连通性，不代表 IPMI/Redfish 服务可用或凭据正确。IPMI 常用 UDP/623，TCP 探测结果仅供参考。</span>
+  </summary>
+  <div class="wb-notice__body"><span class="wb-mono">EX-29</span></div>
+</details>
+
+<!-- C-04 TopNav：单一层级导航；hx-get + hx-push-url + hx-target="#main"；写操作绝不出现在此 -->
+<nav class="wb-nav" aria-label="主导航">
+  <span class="wb-nav__brand">带外服务器管理工具</span>
+  <span class="wb-nav__links">
+    <a class="wb-nav__link{{if eq .ActiveNav "assets"}} wb-nav__link--active{{end}}" href="/assets" hx-get="/assets" hx-target="#main" hx-swap="innerHTML" hx-push-url="true" data-wb-nav data-i18n="TXT.NAV_ASSETS">资产管理</a>
+    <a class="wb-nav__link{{if eq .ActiveNav "pxe-config"}} wb-nav__link--active{{end}}" href="/pxe-config" hx-get="/pxe-config" hx-target="#main" hx-swap="innerHTML" hx-push-url="true" data-wb-nav>装机模板</a>
+    <a class="wb-nav__link{{if eq .ActiveNav "pxe-service"}} wb-nav__link--active{{end}}" href="/pxe-service" hx-get="/pxe-service" hx-target="#main" hx-swap="innerHTML" hx-push-url="true" data-wb-nav>装机服务</a>
+    <a class="wb-nav__link{{if eq .ActiveNav "pxe"}} wb-nav__link--active{{end}}" href="/pxe" hx-get="/pxe" hx-target="#main" hx-swap="innerHTML" hx-push-url="true" data-wb-nav>一键装机</a>
+    <a class="wb-nav__link{{if eq .ActiveNav "profile"}} wb-nav__link--active{{end}}" href="/profile" hx-get="/profile" hx-target="#main" hx-swap="innerHTML" hx-push-url="true" data-wb-nav>厂商 Profile</a>
+    <a class="wb-nav__link{{if eq .ActiveNav "audit"}} wb-nav__link--active{{end}}" href="/audit" hx-get="/audit" hx-target="#main" hx-swap="innerHTML" hx-push-url="true" data-wb-nav>审计日志</a>
+  </span>
+  <span class="wb-nav__spacer"></span>
+{{if .AuthEnabled}}
+  <form method="post" action="/logout" class="wb-nav__logout">
+    <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+    <button type="submit" class="wb-nav__link">退出</button>
+  </form>
+{{end}}
+  <span class="wb-nav__bind wb-mono" data-i18n="TXT.BIND_LOCAL">127.0.0.1:8080 · 本机</span>
+</nav>
+
+<div class="wb-container">
+  <!-- S-4 主内容容器：#main 只承载页面级内容；默认 swap innerHTML -->
+  <main id="main" class="wb-main">{{if .Content}}{{.Content}}{{end}}</main>
+</div>
+
+<footer class="wb-footer">v{{.Version}} · 仅本机运行</footer>
+
+<!-- S-5 固定挂载点：全部位于 #main 之外，整页 hx-get 替换 #main 不会覆盖对话框与 Toast -->
+<div id="form-slot" class="wb-slot"></div>
+<div id="dialog-slot" class="wb-slot"></div>
+<div id="import-report" class="wb-slot"></div>
+<div id="toast-stack" class="wb-toast-stack" aria-live="polite" aria-atomic="false"></div>
+
+</body>
+</html>

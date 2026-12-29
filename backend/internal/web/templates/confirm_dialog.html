@@ -1,0 +1,30 @@
+<!-- C-12 ConfirmDialog（UI §8.1 / E-11 / E-12 / B-05）｜唯一根 id="dialog-slot"
+     删除二次确认；目标标识仅 name + bmc_ip 两行，绝不含凭据 / 口令 / 密文。
+     必含冻结字样「不可恢复」；完整确认句沿用契约 E-11 原文「删除后不可恢复，建议先导出 CSV 备份」。
+     执行删除为 button hx-post（E-12），绝不使用 a 标签 GET；含 csrf_token 隐藏字段。
+     取消 / Esc / 点遮罩关闭由 app.js 在 document 上事件委托处理，关闭后焦点归位。
+     失败时对话框保持打开（app.js 不主动清空）；提交锁由 app.js 双路径解锁。 -->
+<div id="dialog-slot" class="wb-dialog-slot">
+  <div class="wb-dialog-overlay" data-wb-dialog-close>
+    <div class="wb-dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title">
+      <h2 class="wb-dialog__title" id="dialog-title"><span aria-hidden="true">&#9888;</span> 确认删除资产？</h2>
+      <div class="wb-dialog__body">
+        <div class="wb-dialog__target">
+          <div>名称：<span class="wb-readonly__value">{{.TargetName}}</span></div>
+          <div>BMC IP：<span class="wb-readonly__value wb-mono">{{.TargetIP}}</span></div>
+        </div>
+        <div class="wb-dialog__warn">删除后不可恢复，建议先导出 CSV 备份。</div>
+        <form id="delete-form" method="post" action="/assets/{{.ID}}/delete"
+              hx-post="/assets/{{.ID}}/delete" hx-target="#asset-table" hx-swap="innerHTML" data-wb-busy-region>
+          <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+          <div class="wb-dialog__actions">
+            <button type="button" class="wb-btn" data-wb-dialog-close data-wb-autofocus data-i18n="TXT.BTN_CANCEL">取消</button>
+            <button type="submit" class="wb-btn wb-btn--danger" data-wb-submit>
+              <span data-wb-label data-i18n="TXT.BTN_DELETE">确认删除</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>

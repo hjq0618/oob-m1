@@ -1,0 +1,107 @@
+<!-- C-07 AssetTable（UI §8.1 / E-05 / E-16）｜唯一根 id="asset-table"
+     ★ 筛选 / 排序 / 分页状态的唯一渲染源；响应根 id 与 hx-target 一致，默认 innerHTML。
+     9 列：名称 / BMC IP / 协议 / 厂商 / 分组 / 标签 / 凭据 / 探活 / 操作。
+     明确不渲染：password、password_enc、凭据密文、主密钥、任何口令衍生值；username 默认不显示。
+     标签按英文分号 ; 拆分为多徽标（.TagsList 由服务端给出已拆分切片）。
+     排序：契约 §9.2 锁定 6 枚举，仅 name / bmc_ip 两列可排序（updated_at 由筛选栏下拉选择），
+           表头用 data-wb-sort 交给 app.js 设置 sort 后提交筛选表单，避免 hx-vals 同名覆盖歧义。
+     行操作：编辑/打开删除确认用 hx-get（只读导航）；删除执行与探活一律 button hx-post，绝不用 a 标签。
+     csrf 隐藏字段位于表单之外，仅由行内 POST 通过 hx-include 携带，不进入 GET query。 -->
+<div id="asset-table" class="wb-table-region" data-wb-busy-region>
+  <input type="hidden" id="asset-table-csrf" name="csrf_token" value="{{.CSRFToken}}">
+
+  {{if .ErrorMessage}}
+  <div id="empty-state" class="wb-empty" role="alert">
+    <span class="wb-empty__icon" aria-hidden="true">&#9888;</span>
+    <div class="wb-empty__title">{{.EmptyTitle}}</div>
+    <div class="wb-empty__hint">{{.ErrorMessage}}</div>
+    <button type="button" class="wb-btn" data-wb-retry data-i18n="TXT.BTN_RETRY">重试</button>
+  </div>
+  {{else if eq .Total 0}}
+  <div id="empty-state" class="wb-empty">
+    <span class="wb-empty__icon" aria-hidden="true">&#9707;</span>
+    <div class="wb-empty__title">{{.EmptyTitle}}</div>
+    <div class="wb-empty__hint">{{.EmptyHint}}</div>
+    {{if .HasFilter}}
+    <button type="button" class="wb-btn wb-btn--primary" data-wb-reset data-i18n="TXT.BTN_RESET">重置筛选</button>
+    {{else}}
+    <div class="wb-toolbar">
+      <button type="button" class="wb-btn wb-btn--primary" hx-get="/ui/assets/new" hx-target="#form-slot" hx-swap="innerHTML" data-i18n="TXT.BTN_ADD">新增资产</button>
+      <button type="button" class="wb-btn" data-wb-goto-import data-i18n="TXT.BTN_IMPORT">导入 CSV</button>
+    </div>
+    {{end}}
+  </div>
+  {{else}}
+  <div class="wb-table-wrap">
+    <table class="wb-table">
+      <thead>
+        <tr>
+          <th aria-sort="{{if eq .Filter.Sort "name_asc"}}ascending{{else if eq .Filter.Sort "name_desc"}}descending{{else}}none{{end}}">
+            <button type="button" class="wb-table__sort" data-wb-sort="name_asc">名称 &#8593;</button>
+            <button type="button" class="wb-table__sort" data-wb-sort="name_desc">&#8595;</button>
+          </th>
+          <th aria-sort="{{if eq .Filter.Sort "bmc_ip_asc"}}ascending{{else if eq .Filter.Sort "bmc_ip_desc"}}descending{{else}}none{{end}}">
+            <button type="button" class="wb-table__sort" data-wb-sort="bmc_ip_asc">BMC IP &#8593;</button>
+            <button type="button" class="wb-table__sort" data-wb-sort="bmc_ip_desc">&#8595;</button>
+          </th>
+          <th>协议</th>
+          <th>厂商</th>
+          <th>分组</th>
+          <th>标签</th>
+          <th>凭据</th>
+          <th>探活</th>
+          <th>操作</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{range .Rows}}
+        <tr>
+          <td><a class="wb-table__name" href="/ui/assets/{{.ID}}/edit" hx-get="/ui/assets/{{.ID}}/edit" hx-target="#form-slot" hx-swap="innerHTML">{{.Name}}</a></td>
+          <td class="wb-mono">{{.BmcIP}}</td>
+          <td><span class="wb-badge wb-badge--info">{{.Protocol}}</span></td>
+          <td>{{.Vendor}}</td>
+          <td>{{.Group}}</td>
+          <td>
+            <span class="wb-tag-list">{{range .TagsList}}<span class="wb-badge wb-tag">{{.}}</span>{{end}}</span>
+          </td>
+          <td><span class="wb-badge{{if .HasCredential}} wb-badge--success{{else}} wb-badge--neutral{{end}}">{{if .HasCredential}}已设置{{else}}未设置{{end}}</span></td>
+          <td>
+            {{if eq .ProbeStatus "可达"}}
+            <span id="probe-{{.ID}}" class="wb-badge wb-badge--success wb-probe" role="status"{{if .IsIPMI}} title="仅供参考"{{end}}><span class="wb-probe__icon" aria-hidden="true">&#10003;</span><span>可达</span></span>
+            {{else if eq .ProbeStatus "不可达"}}
+            <span id="probe-{{.ID}}" class="wb-badge wb-badge--danger wb-probe" role="status"{{if .IsIPMI}} title="仅供参考"{{end}}><span class="wb-probe__icon" aria-hidden="true">&#10007;</span><span>不可达</span></span>
+            {{else}}
+            <span id="probe-{{.ID}}" class="wb-badge wb-badge--neutral wb-probe" role="status"{{if .IsIPMI}} title="仅供参考"{{end}}><span class="wb-probe__icon" aria-hidden="true">&#9675;</span><span>未探测</span></span>
+            {{end}}
+          </td>
+          <td>
+            <span class="wb-row-actions">
+              <button type="button" class="wb-btn wb-btn--sm wb-btn--link" hx-get="/ui/assets/{{.ID}}/edit" hx-target="#form-slot" hx-swap="innerHTML" data-i18n="TXT.BTN_EDIT">编辑</button>
+              <button type="button" class="wb-btn wb-btn--sm wb-btn--link" hx-get="/ui/assets/{{.ID}}/delete-confirm" hx-target="#dialog-slot" hx-swap="innerHTML" data-wb-dialog-opener data-i18n="TXT.BTN_DELETE">删除</button>
+              <button type="button" class="wb-btn wb-btn--sm" hx-post="/assets/{{.ID}}/probe" hx-target="#probe-{{.ID}}" hx-swap="innerHTML" hx-include="#asset-table-csrf" data-wb-submit data-i18n="TXT.BTN_PROBE">探活</button>
+              {{if .IsIPMI}}<button type="button" class="wb-btn wb-btn--sm wb-btn--primary" hx-get="/assets/{{.ID}}/ipmi" hx-target="#main" hx-swap="innerHTML" hx-push-url="true">IPMI 控制台</button>{{end}}
+              {{if .IsRedfish}}<button type="button" class="wb-btn wb-btn--sm wb-btn--primary" hx-get="/assets/{{.ID}}/redfish" hx-target="#main" hx-swap="innerHTML" hx-push-url="true">Redfish 控制台</button>{{end}}
+              {{if or .IsIPMI .IsRedfish}}<button type="button" class="wb-btn wb-btn--sm wb-btn--danger" hx-post="/assets/{{.ID}}/pxe/boot-once" hx-target="#dialog-slot" hx-include="#asset-table-csrf" data-wb-submit>下次 PXE 启动</button>{{end}}
+            </span>
+          </td>
+        </tr>
+        {{end}}
+      </tbody>
+    </table>
+  </div>
+
+  <div id="pagination" class="wb-pagination">
+    <span>第 {{.From}}–{{.To}} 条，共 {{.Total}} 条</span>
+    <div class="wb-pagination__pages">
+      <button type="button" class="wb-btn wb-btn--sm" hx-get="/ui/assets/table" hx-target="#asset-table" hx-swap="innerHTML" hx-push-url="true" hx-include="#asset-filter" hx-vals='{"page": {{.PrevPage}}}'{{if le .Page 1}} disabled{{end}}>上一页</button>
+      <span class="wb-pagination__current wb-mono">{{.Page}} / {{.PageCount}}</span>
+      <button type="button" class="wb-btn wb-btn--sm" hx-get="/ui/assets/table" hx-target="#asset-table" hx-swap="innerHTML" hx-push-url="true" hx-include="#asset-filter" hx-vals='{"page": {{.NextPage}}}'{{if ge .Page .PageCount}} disabled{{end}}>下一页</button>
+      <input id="page-jump" class="wb-input wb-input--sm" type="number" min="1" max="{{.PageCount}}" placeholder="页码" aria-label="跳转页码">
+      <button type="button" class="wb-btn wb-btn--sm" hx-get="/ui/assets/table" hx-target="#asset-table" hx-swap="innerHTML" hx-push-url="true" hx-include="#asset-filter" hx-vals='js:{"page": Math.max(1, Math.min({{.PageCount}}, parseInt(document.getElementById("page-jump").value || "1", 10) || 1))}'>跳转</button>
+    </div>
+    {{if .PageAdjusted}}<p class="wb-field__hint" role="status">请求页码已越界，已回到第 1 页（共 {{.PageCount}} 页）。</p>{{end}}
+  </div>
+  {{end}}
+</div>
+
+

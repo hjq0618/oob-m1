@@ -1,0 +1,91 @@
+<!-- C-PXE-Tasks（M4 E-63 / E-64 / E-65 / E-66 结果片段）｜唯一根 id="pxe-tasks"
+     根 id 与 hx-target 同名，由后端 HX-Reswap: outerHTML 整体替换；模板侧不写 hx-swap。
+     进度刷新用 htmx 原生 hx-trigger="every 5s" 轮询 /pxe/tasks/status，无自有循环定时器；
+     轮询节点随片段整体替换，不会产生双层轮询节点（M1 BUG-02 教训）。
+     行内取消表单显式 hx-trigger="submit"，避免继承父级轮询触发。
+     单目标语义：默认只显示活跃任务，已结束任务（完成/超时/取消/失败/已取代）默认隐藏，
+     计数回显在「显示全部」按钮上；show_all 随隐藏域参与轮询，切换后状态不丢。
+     常驻边界说明：仅展示服务端可观测的引导阶段，不承诺 OS 安装进度百分比。 -->
+<div id="pxe-tasks" class="wb-pxe-region wb-pxe-tasks"
+     hx-post="/pxe/tasks/status"
+     hx-trigger="every 5s"
+     hx-target="#pxe-tasks"
+     hx-include="#pxe-tasks-csrf,#pxe-tasks-show-all">
+  <input type="hidden" id="pxe-tasks-csrf" name="csrf_token" value="{{.CSRFToken}}">
+  <input type="hidden" id="pxe-tasks-show-all" name="show_all" value="{{if .ShowAll}}1{{else}}0{{end}}">
+  <p class="wb-pxe-hint">{{if .ProgressBoundaryHint}}{{.ProgressBoundaryHint}}{{else}}本工具仅展示服务端可观测的引导阶段，不展示操作系统内部安装进度。{{end}}</p>
+  <div class="wb-toolbar">
+    <button type="button" class="wb-btn" hx-post="/pxe/tasks" hx-target="#pxe-tasks" hx-include="#pxe-tasks-csrf,#pxe-tasks-show-all" hx-trigger="click" data-wb-submit>刷新任务列表</button>
+    <form class="wb-inline-form" method="post" action="/pxe/tasks"
+          hx-post="/pxe/tasks" hx-target="#pxe-tasks" hx-trigger="submit">
+      <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+      <input type="hidden" name="show_all" value="{{if .ShowAll}}0{{else}}1{{end}}">
+      <button type="submit" class="wb-btn" data-wb-submit><span data-wb-label>{{if .ShowAll}}只看活跃任务{{else}}显示全部（含已结束 {{.HiddenCount}}）{{end}}</span></button>
+    </form>
+  </div>
+  <div class="wb-table-wrap">
+    <table class="wb-table">
+      <thead>
+        <tr>
+          <th>任务 ID</th>
+          <th>资产 ID</th>
+          <th>协议</th>
+          <th>当前阶段</th>
+          <th>阶段说明</th>
+          <th>认领态</th>
+          <th>创建时间</th>
+          <th>更新时间</th>
+          <th>超时</th>
+          <th>操作</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{range .Tasks}}
+        <tr>
+          <td class="wb-mono">{{.ID}}</td>
+          <td class="wb-mono">{{.AssetID}}</td>
+          <td>{{.Protocol}}</td>
+          <td class="wb-mono">{{.Stage}}</td>
+          <td>
+            {{if .IsTerminal}}
+              <span class="wb-badge wb-badge--neutral">{{.EndReason}}</span>
+              {{if .SupersededBy}}· 由 <span class="wb-mono">{{.SupersededBy}}</span> 顶替{{end}}
+            {{else}}{{.StageLabel}}{{end}}
+          </td>
+          <td>
+            {{if eq .ClaimState "claimed"}}已认领 · 实际 MAC <span class="wb-mono">{{.ActualMACColon}}</span>{{else}}监听中（未认领）{{end}}
+          </td>
+          <td><time datetime="{{.CreatedAt}}" data-wb-local-time>{{.CreatedAt}}</time></td>
+          <td><time datetime="{{.UpdatedAt}}" data-wb-local-time>{{.UpdatedAt}}</time></td>
+          <td>{{if .HasTimeout}}<span class="wb-badge wb-badge--danger">超时</span>{{else}}<span class="wb-badge wb-badge--neutral">正常</span>{{end}}</td>
+          <td>
+            {{if .IsTerminal}}
+            <form class="wb-inline-form" method="post" action="/pxe/tasks/reissue"
+                  data-wb-taskreissue data-wb-busy-region>
+              <input type="hidden" name="csrf_token" value="{{$.CSRFToken}}">
+              <input type="hidden" name="task_id" value="{{.ID}}">
+              <button type="submit" class="wb-btn wb-btn--sm" data-wb-submit><span data-wb-label>重新下发启动项 + 重启</span></button>
+            </form>
+            {{else}}
+            <form class="wb-inline-form" method="post" action="/pxe/tasks/cancel"
+                  hx-post="/pxe/tasks/cancel" hx-target="#dialog-slot" hx-trigger="submit" data-wb-busy-region>
+              <input type="hidden" name="csrf_token" value="{{$.CSRFToken}}">
+              <input type="hidden" name="show_all" value="{{if $.ShowAll}}1{{else}}0{{end}}">
+              <input type="hidden" name="task_id" value="{{.ID}}">
+              <button type="submit" class="wb-btn wb-btn--sm wb-btn--danger" data-wb-submit><span data-wb-label>终止任务</span></button>
+            </form>
+            {{end}}
+          </td>
+        </tr>
+        {{else}}
+        <tr><td colspan="10" class="wb-empty">{{if .ShowAll}}暂无装机任务{{else}}暂无活跃装机任务{{if .HiddenCount}}（已结束 {{.HiddenCount}} 条，点上方「显示全部」查看）{{end}}{{end}}</td></tr>
+        {{end}}
+      </tbody>
+    </table>
+  </div>
+  <p class="wb-pxe-hint">
+    阶段仅由服务端可观测的引导事件驱动，可跳过（如 off 模式无 DHCP 阶段）；引导阶段完成（移交 OS）后不展示 OS 内部安装百分比。
+    两个动作的边界：<strong>终止任务</strong>只终止这一台本次的装机 —— 删掉它本次的引导产物、归还地址，<strong>准入清单这一条保留</strong>（想彻底撤掉一台机器请到 ② 删除）；
+    <strong>重新下发启动项 + 重启</strong>只用于已结束的任务：按该台当前方案重新备料、重建任务，再走 ④ 的 BMC 下发（无 BMC 时只提示手动启动，不会放电）。
+  </p>
+</div>

@@ -1,0 +1,37 @@
+<!-- C-13 CsvImportPanel（UI §8.1 / E-13 / E-14 / B-04）｜唯一根 id="import-panel"
+     multipart 上传，字段名 file；写操作 hx-post E-14（绝不用 GET）；含 csrf_token 隐藏字段。
+     固定表头（冻结原文，一字不改）：name,bmc_ip,protocol,vendor,username,password,group,port,tags
+     示例区只展示表头本身，不写任何示例行、不写任何真实口令。
+     文件约束说明为静态事实：.csv / 最大 5 MB / UTF-8；前端仅轻量提示、不阻止提交（服务端为唯一权威）。
+     结果报告由服务端 HX-Retarget 到 #import-report，本片段不承载报告内容。 -->
+<div id="import-panel" class="wb-form">
+  <div class="wb-form__section">
+    <h3 class="wb-form__section-title">固定表头（顺序不可变）</h3>
+    <div class="wb-import-header wb-mono" data-i18n="TXT.CSV_IMPORT_HEADER">name,bmc_ip,protocol,vendor,username,password,group,port,tags</div>
+    <span class="wb-field__hint" data-i18n="TXT.IMPORT_HEADER_HINT">请按上列表头准备 CSV 文件</span>
+  </div>
+
+  <form id="import-form" method="post" action="/assets/import" enctype="multipart/form-data"
+        hx-post="/assets/import" hx-encoding="multipart/form-data"
+        hx-target="#import-report" hx-swap="innerHTML" data-wb-busy-region>
+    <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+
+    <div class="wb-form__section">
+      <h3 class="wb-form__section-title">选择文件</h3>
+      <div class="wb-form__field">
+        <label class="wb-field__label" for="import-file">CSV 文件</label>
+        <input class="wb-input" type="file" id="import-file" name="file" accept=".csv" data-wb-file>
+        <span class="wb-field__hint">仅支持 .csv 文件，最大 5 MB，UTF-8 编码。</span>
+        <span class="wb-field__hint" data-wb-file-hint hidden>文件需为 .csv 且不超过 5 MB；仍可提交，由服务端判定。</span>
+        <span class="wb-field__hint" data-i18n="TXT.IMPORT_IDEMPOTENT_HINT">重复导入不会产生重复资产</span>
+      </div>
+    </div>
+
+    <div id="form-actions" class="wb-form__actions">
+      <button type="button" class="wb-btn" hx-get="/assets" hx-target="#main" hx-swap="innerHTML" hx-push-url="true">返回资产列表</button>
+      <button type="submit" class="wb-btn wb-btn--primary" data-wb-submit>
+        <span data-wb-label data-i18n="TXT.BTN_IMPORT">开始导入</span>
+      </button>
+    </div>
+  </form>
+</div>

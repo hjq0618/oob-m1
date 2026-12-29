@@ -1,0 +1,15 @@
+<!-- C-IPMI-Power（M2 E-21 结果态）｜唯一根 id="ipmi-result"
+     仅展示动作枚举 + 状态徽标；Detail 失败时由 T-xx 模板化文案呈现，绝不插值输入值。
+     action=status 时展示当前电源状态（on/off）。 -->
+<div id="ipmi-result" class="wb-ipmi-result" role="status">
+  {{if eq .Action "status"}}
+  <span class="wb-badge wb-badge--info">当前电源状态：{{if eq .PowerState "on"}}开机{{else}}关机{{end}}</span>
+  {{else if eq .Action "boot-hdd"}}
+  {{if eq .Status "ok"}}<span class="wb-badge wb-badge--success">已设为下次从硬盘启动（已读回确认）</span>
+  {{else}}<span class="wb-badge wb-badge--danger">设置失败：{{T .Detail}}</span>{{end}}
+  {{else if eq .Status "ok"}}
+  <span class="wb-badge wb-badge--success">电源操作成功（{{.Action}}）</span>
+  {{else}}
+  <span class="wb-badge wb-badge--danger">电源操作失败：{{T .Detail}}</span>
+  {{end}}
+</div>

@@ -1,0 +1,9 @@
+<!-- pxe_driver_catalog.html —— 方案页「自定义注入」弹框的隐藏数据源（OOB 片段）。
+     整页装配时由 pxe_config_page.html 内联渲染一份；「重新校验」后再带出一份
+     hx-swap-oob 的同结构片段，按 id 原地替换，使弹框里的适用版本清单与校验时间
+     立刻同步，不必手动刷新整页。属性契约见 app.js wbDriverCatalog()。 -->
+<div id="wb-driver-catalog" data-wb-driver-catalog hidden hx-swap-oob="outerHTML">
+  {{range .Items}}
+  <span data-drv-name="{{.Name}}" data-drv-inf="{{.INFs}}" data-drv-tier="{{.TierText}}" data-drv-detail="{{.TierDetail}}" data-drv-target="{{.TargetLabel}}" data-drv-media="{{.MediaText}}" data-drv-media-full="{{.MediaFull}}" data-drv-files="{{.Files}}" data-drv-size="{{.SizeText}}" data-drv-sections="{{range .Sections}}{{.}} {{end}}" data-drv-valid="{{if .Valid}}1{{else}}0{{end}}">{{.Name}}</span>
+  {{end}}
+</div>

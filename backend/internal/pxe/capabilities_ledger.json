@@ -1,0 +1,454 @@
+{
+  "schema": 1,
+  "source": "docs/capability-ledger.csv",
+  "rows": [
+    {
+      "family": "debian_preseed",
+      "generation": "debian12",
+      "mode": "advanced",
+      "firmware": "bios",
+      "state": "verified",
+      "verified_at": "2026-12-02",
+      "evidence": "P4 E2 k4-e2（BIOS/4GB/32GB 空盘）整机通过：advanced 手写 partman 片段（firmware=bios，片段自带 method=regular + expert_recipe oob-adv：1024 ext4 /boot（$bootable）、2048 swap、2000-3000--1 ext4 /）原样落入 seed，grub-installer/bootdev=/dev/sda；全程无交互装完并重启进 k4-e2 login；关机读盘 fstab 为 UUID / on sda3、UUID /boot on sda1、UUID swap on sda2（MBR、无 ESP，符合 BIOS 计划）；df sda1 964900K / sda3 29896572K、Swap 1999868K。证据图 adb-01/02.png + fstab",
+      "media_sha": "30ca12a15cae"
+    },
+    {
+      "family": "debian_preseed",
+      "generation": "debian12",
+      "mode": "advanced",
+      "firmware": "uefi",
+      "state": "verified",
+      "verified_at": "2026-12-02",
+      "evidence": "P4 E4 k4-e4（EFI/4GB/32GB 空盘）整机通过：advanced 手写 partman 片段（显式 firmware=uefi，片段自带 partman-auto/method=regular + expert_recipe oob-adv：512 efi /boot/efi、1024 ext4 /boot、2048 swap、2000-3000--1 ext4 /）逐行原样落入 seed，grub-installer/bootdev=/dev/sda；全程无交互装完并重启进 k4-e4 login；关机读盘 fstab 为 UUID / on sda4、UUID /boot on sda2、UUID=5F11-1AD4 /boot/efi vfat on sda1、UUID swap on sda3；df sda1 497684K / sda2 965872K / sda4 29405068K、Swap 1999868K，与片段声明一致。证据图 adu-01/02.png + fstab",
+      "media_sha": "30ca12a15cae"
+    },
+    {
+      "family": "debian_preseed",
+      "generation": "debian12",
+      "mode": "auto_lvm",
+      "firmware": "bios",
+      "state": "verified",
+      "verified_at": "2026-12-04",
+      "evidence": "2026-12-04 零交互整机复验（k4-e2 / firmware=bios / lsisas1068 / 32GB 空盘，模板145 方案146，auto_lvm+BIOS+static .143+locale en_US.UTF-8+keyboard us，口令 oob2345）：从 vmrun start 到 deb-gen login: 全程 0 次人工按键（仅 VNC 截图），LVM 确认框未出现。lsblk：sda 32G / sda1 976M part /boot / sda2 31G part（PV）/ vg0-swap 1.9G lvm / vg0-root 29.1G lvm /；cmdline BOOT_IMAGE=... root=/dev/mapper/vg0-root ro quiet（真 LVM 启动）；ls /sys/firmware = acpi dmi memmap（无 efi，确证 BIOS）；/etc/network/interfaces = auto lo + iface lo inet loopback + auto ens192 + iface ens192 inet static + address 192.168.17.143 + netmask 255.255.255.0 + gateway 192.168.17.1；resolv.conf nameserver 223.5.5.5；reboot 后仍 .143 静态、ping 网关 0% 丢失；装完自动重启进 login 未二次 PXE。服务端 install done 15:23:44。证据 b7b-06..11.png + D:\\test\\stage3\\p10_psalb_evidence.md。历史证据（含「LVM 确认框选 Yes」的人工步骤）保留供审计，不作 V 依据。同组合 locale=zh_CN.UTF-8 会停在 d-i Select a language（localechooser 忽略 unsupported locale，b7b-04/05.png），见缺陷 B7-d，与本格分区/固件判定无关。",
+      "media_sha": "30ca12a15cae"
+    },
+    {
+      "family": "debian_preseed",
+      "generation": "debian12",
+      "mode": "auto_lvm",
+      "firmware": "uefi",
+      "state": "verified",
+      "verified_at": "2026-12-04",
+      "evidence": "2026-12-04 零交互整机复验（k4-e2 / EFI / lsisas1068 / 32GB 空盘，模板139 方案140，auto_lvm+UEFI+static .143+zh_CN+keyboard cn，口令 oob2345）：从 vmrun start 到 deb-gen login: 全程 0 次人工按键（仅 VNC 截图）。产物含 d-i partman-lvm/confirm + confirm_nooverwrite + device_remove_lvm 三行。lsblk：sda 32G / sda1 487M vfat /boot/efi / sda2 977M ext4 /boot / sda3 30.6G LVM2_member / vg0-swap 1.9G / vg0-root 28.6G ext4 /；内核 cmdline root=/dev/mapper/vg0-root ro quiet（真 LVM 启动）；装完自动重启进 login 未二次 PXE。服务端时间线 chain 10:58:29 → install done 11:01:56。证据 b7-01..06.png + D:\\test\\stage3\\p10_b7a_evidence.md。附注：B7-c 已修（preseed/run 重跑 netcfg + late_command 兜底），2026-12-04 零交互整机复验目标系统静态网络真落盘：/etc/network/interfaces = auto lo + iface lo inet loopback + auto ens192 + iface ens192 inet static + address 192.168.17.143 + netmask 255.255.255.0 + gateway 192.168.17.1；/etc/resolv.conf = nameserver 223.5.5.5；重启后仍 .143 静态、ping 网关 0% 丢失。syslog 13:15:12 netcfg 重跑 Writing static IPv4 stanza for ens192 + preseed: successfully ran boot/preseed-netcfg-rerun.sh。证据 b7c-35/36/37/38.png + p10_b7c_evidence.md。历史证据（k4-e4 EFI+lsilogic，LVM 确认框选 Yes 后完成）保留供审计，因含人工步骤不再作为 V 依据。",
+      "media_sha": "30ca12a15cae"
+    },
+    {
+      "family": "debian_preseed",
+      "generation": "debian12",
+      "mode": "auto_plain",
+      "firmware": "bios",
+      "state": "verified",
+      "verified_at": "2026-12-01",
+      "evidence": "PS-AP-B 整机通过：sda1 976M ext4 /boot、sda2 1.9G swap、sda3 29.1G /；空盘 PXE→基底安装→自动重启 login；证据 P4-证据-PS-安装基底88.png / P4-证据-PS-登录.png / P4-证据-PS实际分区-v2.png / P4-证据-PS-fstab.png。A 方案：6 个 6.1.0-35 udeb 入树，Packages.gz 265 条/42053B，Release 四段哈希同步并重签验签。",
+      "media_sha": "30ca12a15cae"
+    },
+    {
+      "family": "debian_preseed",
+      "generation": "debian12",
+      "mode": "auto_plain",
+      "firmware": "uefi",
+      "state": "verified",
+      "verified_at": "2026-12-02",
+      "evidence": "P4 E4 k4-e4（EFI/4GB RAM/32GB lsalogic 空盘）整机通过：preseed auto_plain UEFI 产物为 GPT + ESP 512MB(vfat /boot/efi) + /boot 1024MB(ext4) + swap 2048MB + / 用满(grow ext4)，无 LVM；安装全程无交互，重启进 k4-e4 login；服务端 target consumed=1、firmware_seen=uefi；fstab 为 UUID / on /dev/sda4、UUID /boot on sda2、UUID=3CB7-F32F /boot/efi vfat on sda1、UUID swap on sda3；syslog df sda4 29405068K / sda2 965872K / sda1 497684K、Swap 1999868K。证据图 apu-02.png（装完登录）+ 关机读盘 fstab",
+      "media_sha": "30ca12a15cae"
+    },
+    {
+      "family": "debian_preseed",
+      "generation": "debian12",
+      "mode": "custom_plain",
+      "firmware": "bios",
+      "state": "verified",
+      "verified_at": "2026-12-01",
+      "evidence": "P4 E2 k4-e2（BIOS/16GB RAM/32GB 空盘）整机通过：preseed custom_plain BIOS 产物（常规分区，非 LVM）；boot_size=1(GB)、swap_size=2(GB)、root_size=0(grow)，安装全程无交互提示，装完自动重启至 k4-e2 login；lsblk sda 32G：sda1 976M ext4 /boot、sda2 1.9G swap、sda3 29.1G ext4 /；/etc/fstab 为 UUID /boot + UUID swap + UUID /；正常重启复核仍进 login。证据 cp-01/02/ev1/ev2/ev3.png",
+      "media_sha": "30ca12a15cae"
+    },
+    {
+      "family": "debian_preseed",
+      "generation": "debian12",
+      "mode": "custom_plain",
+      "firmware": "uefi",
+      "state": "verified",
+      "verified_at": "2026-12-02",
+      "evidence": "P4 E4 k4-e4（EFI/4GB RAM/32GB lsalogic 空盘）整机通过：preseed custom_plain UEFI 产物为 GPT，分区顺序 ESP 512MB(vfat /boot/efi) → /boot 1024MB(ext4) → swap 2048MB → / 用满(grow ext4)，无 LVM；安装全程无交互提示，直接走到 k4-e4 login；fstab 为 UUID / on /dev/sda4、UUID /boot on sda2、UUID=153E-4854 /boot/efi vfat on sda1、UUID swap on sda3；syslog df sda1 497684K / sda2 965872K / sda4 29405068K、Swap 1999868K。证据图 cpu-02/03.png + 关机读盘 fstab",
+      "media_sha": "30ca12a15cae"
+    },
+    {
+      "family": "el6",
+      "generation": "el6",
+      "mode": "advanced",
+      "firmware": "bios",
+      "state": "verified",
+      "verified_at": "2026-12-02",
+      "evidence": "P4 整机 OK（k4-e2 BIOS/32GB 空盘，OL6.10 介质 625044388ee6）：片段 5 行（/boot 1024 + pv.01 grow + volgroup vg0 + logvol swap 2048 + logvol / grow）逐行原样落入 ks，且 V8 白名单 / vgPercentWithinLimit 未误伤（el6 用固定 --size）；装完 390/390 100% 无交互，重启进 k4-e2 login；读盘 fstab 为 /dev/mapper/vg0-root /、UUID=/boot、/dev/mapper/vg0-swap；anaconda 生成 ks 记 part /boot 1024、pv.008002 grow、volgroup vg0 --pesize=32768、logvol / grow 1024、logvol swap 2048；ext4 实测 /boot 1024.0MB、root 29664.0MB、swap 2048MB；BIOS 无 ESP",
+      "media_sha": "625044388ee6"
+    },
+    {
+      "family": "el6",
+      "generation": "el6",
+      "mode": "advanced",
+      "firmware": "uefi",
+      "state": "unimplemented"
+    },
+    {
+      "family": "el6",
+      "generation": "el6",
+      "mode": "auto_lvm",
+      "firmware": "bios",
+      "state": "verified",
+      "verified_at": "2026-12-02",
+      "evidence": "P4 整机 OK（k4-e2 BIOS/32GB 空盘，OL6.10 介质 625044388ee6）：菜单默认项自动进装、全程无交互装完重启进 k4-e2 login；重启后读盘 fstab 为 /dev/mapper/vg0-root / ext4、UUID=/boot、/dev/mapper/vg0-swap；anaconda 生成的 ks 记 part /boot --fstype=ext4 --size=1024、part pv.008002 --grow --size=1、volgroup vg0 --pesize=32768、logvol / --grow --size=1024、logvol swap --size=2048；syslog 有 vgcreate -s 32m vg0 /dev/sda2；ext4 超级块实测 /boot 1024.0MB、root 29664.0MB、swap 2048MB（合计≈31.96GiB）",
+      "media_sha": "625044388ee6"
+    },
+    {
+      "family": "el6",
+      "generation": "el6",
+      "mode": "auto_lvm",
+      "firmware": "uefi",
+      "state": "unimplemented"
+    },
+    {
+      "family": "el6",
+      "generation": "el6",
+      "mode": "auto_plain",
+      "firmware": "bios",
+      "state": "verified",
+      "verified_at": "2026-12-01",
+      "evidence": "P4 E2 k4-e2（BIOS/16GB RAM/32GB 盘）整机通过：OL6 kickstart auto_plain BIOS 产物 /boot 1024MB ext4 + swap 2048MB + / grow(29695MB)，MSDOS；安装 389 包，服务端 install done(no_bmc)，firmware_seen=bios；重启进入 OL6 6.10 登录；SSH lsblk/parted 与计划一致。证据图 o6-02/03/04/05.png",
+      "media_sha": "unrecorded"
+    },
+    {
+      "family": "el6",
+      "generation": "el6",
+      "mode": "auto_plain",
+      "firmware": "uefi",
+      "state": "unimplemented"
+    },
+    {
+      "family": "el6",
+      "generation": "el6",
+      "mode": "custom_plain",
+      "firmware": "bios",
+      "state": "verified",
+      "verified_at": "2026-12-02",
+      "evidence": "P4 整机 OK（k4-e2 BIOS/32GB 空盘，OL6.10 介质 625044388ee6）：横幅+包安装 390/390 100% 全程无交互，装完重启进 k4-e2 login；读盘 fstab 三行全为 UUID=/ ext4、/boot ext4、swap（非 LVM），/proc/mounts 为 /dev/sda3 /、/dev/sda1 /boot；ext4 超级块实测 /boot 1024.0MB、/ 29695.0MB、swap 2048MB（合计 32767MB=32GB-1MB，root 精确吃满）；无 pv/volgroup/logvol",
+      "media_sha": "625044388ee6"
+    },
+    {
+      "family": "el6",
+      "generation": "el6",
+      "mode": "custom_plain",
+      "firmware": "uefi",
+      "state": "unimplemented"
+    },
+    {
+      "family": "el7plus",
+      "generation": "el7+",
+      "mode": "advanced",
+      "firmware": "bios",
+      "state": "verified",
+      "verified_at": "2026-12-02",
+      "evidence": "P1 单测 + P2/P3 单测 + T-138 弱校验单测；2026-12-02 整机 k4-e2(Kylin V10 6f0d388af9f8,32GB) advanced 用户片段(LVM+xfs) 原样落位(5 行)，499/499 包后进 k4-e2 login；读盘 fstab=/dev/mapper/vg0-root(xfs)、/boot UUID xfs、vg0-swap；XFS 超级块 /boot 1024.0MB、/ 29692.0MB",
+      "media_sha": "6f0d388af9f8"
+    },
+    {
+      "family": "el7plus",
+      "generation": "el7+",
+      "mode": "advanced",
+      "firmware": "uefi",
+      "state": "verified",
+      "verified_at": "2026-12-02",
+      "evidence": "P1 单测 + P2/P3 单测 + T-138 单测；2026-12-02 反证：advanced+uefi 片段不含 /boot/efi 时 PREPARE 失败 code=T-138（prepared=0）；正式整机 k4-e4(EFI, Kylin V10 6f0d388af9f8, 32GB) 片段含 /boot/efi 512，6 行原样落位，安装后进 k4-e4 login；读盘 fstab=/dev/mapper/vg0-root(xfs)+/boot UUID xfs+/boot/efi UUID=9DE1-E1CB vfat+vg0-swap；XFS 超级块 /boot 1024.0MB、/ 29180.0MB",
+      "media_sha": "6f0d388af9f8"
+    },
+    {
+      "family": "el7plus",
+      "generation": "el7+",
+      "mode": "auto_lvm",
+      "firmware": "bios",
+      "state": "verified",
+      "verified_at": "2026-12-02",
+      "evidence": "P1 单测 + P2/P3 单测；2026-12-02 整机 k4-e2(Kylin V10 6f0d388af9f8,32GB) 全自动安装 499/499 包后进 k4-e2 login；读盘 fstab=/dev/mapper/vg0-root /(xfs)、/boot xfs UUID、vg0-swap；XFS 超级块实测 /boot 1024.0MB、root 29692.0MB；ks 记 part /boot 1024 xfs + pv.01 --grow + volgroup vg0 + logvol swap 2048 + logvol / grow",
+      "media_sha": "6f0d388af9f8"
+    },
+    {
+      "family": "el7plus",
+      "generation": "el7+",
+      "mode": "auto_lvm",
+      "firmware": "uefi",
+      "state": "verified",
+      "verified_at": "2026-12-02",
+      "evidence": "P1 单测 + P2/P3 单测；2026-12-02 整机 k4-e4(EFI, Kylin V10 6f0d388af9f8, 32GB) 全自动安装后进 k4-e4 login；ks=part /boot/efi efi 512 + /boot xfs 1024 + pv.01 --grow + volgroup vg0 + swap 2048 + / --grow；读盘 fstab 含 UUID=3B25-02CD /boot/efi vfat 与 vg0-root/vg0-swap；XFS 超级块 /boot 1024.0MB、/ 29180.0MB（+ESP512+swap2048=32764≈32GB−1MB）",
+      "media_sha": "6f0d388af9f8"
+    },
+    {
+      "family": "el7plus",
+      "generation": "el7+",
+      "mode": "auto_plain",
+      "firmware": "bios",
+      "state": "verified",
+      "verified_at": "2026-12-01",
+      "evidence": "P4 E2 k4-e2（BIOS/16GB RAM/32GB 盘）整机通过：结构化 kickstart auto_plain BIOS 产物 /boot 1024MB + swap 2048MB + / grow；服务端 install done（no_bmc），任务 completed；firmware_seen=bios（?fw 真机确认）；重启至 k4-e2 login。证据图 e2-12/13/15.png",
+      "media_sha": "unrecorded"
+    },
+    {
+      "family": "el7plus",
+      "generation": "el7+",
+      "mode": "auto_plain",
+      "firmware": "uefi",
+      "state": "verified",
+      "verified_at": "2026-12-05",
+      "evidence": "2026-12-05 整机 k4-e2（EFI/6GB/40GB）UnionTechOS 20（kickstart el7+ 族，iso 75b04da99df9，8.77GB，模板 165/方案 166，kickstart + desktop=ukui + dhcp + auto_plain）PXE 装机全自动：网页导入 8771338240 字节（校验 50s/解包 12s）→双仓解包 BaseOS+AppStream 平级→ipxe→anaconda 图形进度（1536 个包）→install done 10:24:58→重启→18:26 零交互到 DDE 图形登录界面（uos-01.png）→输入 root/Oob2345 登录进 DDE 桌面（uos-03.png）；已知：装完置启动顺序报 T-82（IPMI 仿真器无真实 BMC），机器重启后从硬盘正常起",
+      "media_sha": "75b04da99df9"
+    },
+    {
+      "family": "el7plus",
+      "generation": "el7+",
+      "mode": "auto_plain",
+      "firmware": "uefi",
+      "state": "verified",
+      "verified_at": "2026-12-01",
+      "evidence": "P4 E3 k4-e3（UEFI/16GB RAM/32GB 盘）整机通过：kickstart auto_plain UEFI 产物为 ESP 512MB(vfat, boot/esp) + /boot 1024MB(xfs) + swap 2048MB + / grow，GPT；服务端 firmware_seen=uefi、install done(no_bmc)；SSH 核验 lsblk/parted 与 efibootmgr 一致；重启进入 k4-e3 login。证据图 e3-04/06/08.png",
+      "media_sha": "unrecorded"
+    },
+    {
+      "family": "el7plus",
+      "generation": "el7+",
+      "mode": "custom_plain",
+      "firmware": "bios",
+      "state": "verified",
+      "verified_at": "2026-12-02",
+      "evidence": "P1 单测 + P2/P3 单测；2026-12-02 整机 k4-e2(Kylin V10 6f0d388af9f8,32GB) 全自动安装 499/499 包后进 k4-e2 login；ks=part /boot xfs 1024 + part swap 2048 + part / --grow（无 pv/volgroup）；读盘 fstab 三行全 UUID（无 /dev/mapper，证明非 LVM）；XFS 超级块实测 /boot 1024.0MB、root 29695.0MB（+swap 2048 = 32767MB = 32GB−1MB）",
+      "media_sha": "6f0d388af9f8"
+    },
+    {
+      "family": "el7plus",
+      "generation": "el7+",
+      "mode": "custom_plain",
+      "firmware": "uefi",
+      "state": "verified",
+      "verified_at": "2026-12-02",
+      "evidence": "P1 单测 + P2/P3 单测；2026-12-02 整机 k4-e4(EFI, Kylin V10 6f0d388af9f8, 32GB) 全自动安装后进 k4-e4 login；ks=part /boot/efi efi 512 + /boot xfs 1024 + swap 2048 + / xfs --grow（无 pv/volgroup）；读盘 fstab 四行全 UUID（无 /dev/mapper，证明非 LVM），含 /boot/efi vfat；XFS 超级块 /boot 1024.0MB、/ 29182.0MB（+ESP512+swap2048=32767=32GB−1MB）",
+      "media_sha": "6f0d388af9f8"
+    },
+    {
+      "family": "suse_autoyast",
+      "generation": "leap15.6",
+      "mode": "advanced",
+      "firmware": "bios",
+      "state": "verified",
+      "verified_at": "2026-12-04",
+      "evidence": "2026-12-02 整机 k4-e2（BIOS/32GB 空盘）AutoYaST advanced BIOS（custom_storage 片段：/boot 2GiB + swap 2GiB + / 14GiB）：首版片段带 \u003cbootable\u003e 被 YaST 判 profile 不可取（\"could not be found or retrieved\"），去掉 kickstart 语义的 bootable 后 00:35:28 install done → k4-e2 login（ayadb-03.png）；读盘 sda2 /boot 2GiB、sda3 swap 2GiB、sda4 / 14GiB，YaST 自动补 bios_boot，几何与片段一致",
+      "media_sha": "a74d4072e639"
+    },
+    {
+      "family": "suse_autoyast",
+      "generation": "leap15.6",
+      "mode": "advanced",
+      "firmware": "uefi",
+      "state": "verified",
+      "verified_at": "2026-12-02",
+      "evidence": "2026-12-02 整机 k4-e4（EFI/32GB 空盘）AutoYaST advanced UEFI（片段：ESP 512MiB vfat /boot/efi + /boot 2GiB + swap 2GiB + / 14GiB）：首轮 PXE 未拿到 bootfile 落 iPXE 壳（环境性），reset 后 00:47:21 install done → k4-e4 login（ayadu-04.png）；GPT 读盘 sda1 ESP 512MiB、sda2 /boot 2GiB、sda3 swap 2GiB、sda4 / 14GiB",
+      "media_sha": "a74d4072e639"
+    },
+    {
+      "family": "suse_autoyast",
+      "generation": "leap15.6",
+      "mode": "auto_lvm",
+      "firmware": "bios",
+      "state": "verified",
+      "verified_at": "2026-12-03",
+      "evidence": "AutoYaST auto_lvm（BIOS）整机通过：/dev/sda1=/boot 4GiB，/dev/sda2=PV，vg0 上 swap(2GiB)+root(max) LV；Leap 15.6 装包 51%→装完→重启到 k4-e2 login（192.168.17.112）。VMDK 只读解析确认 LABELONE/LVM2 001 落在 sda2、metadata seqno3 含 swap+root。证据图 a1-05/a1-06/a1-12",
+      "media_sha": "unrecorded"
+    },
+    {
+      "family": "suse_autoyast",
+      "generation": "leap15.6",
+      "mode": "auto_lvm",
+      "firmware": "uefi",
+      "state": "verified",
+      "verified_at": "2026-12-03",
+      "evidence": "AutoYaST auto_lvm（UEFI）整机通过：ESP+/boot 物理，PV=/dev/sda3，vg0 上 swap+root LV；Leap 15.6 装完→UEFI GRUB 自启→k4-e4 login（192.168.17.114）。VMDK 解析确认 metadata seqno3 含 swap+root。证据图 a2-01/a2-02/a2-03",
+      "media_sha": "unrecorded"
+    },
+    {
+      "family": "suse_autoyast",
+      "generation": "leap15.6",
+      "mode": "auto_plain",
+      "firmware": "bios",
+      "state": "verified",
+      "verified_at": "2026-12-02",
+      "evidence": "2026-12-02 整机 k4-e2（BIOS/32GB 空盘，openSUSE Leap 15.6）AutoYaST auto_plain BIOS：23:37:32 install done（hdd_set，power_cycle=false，final_reboot 自重启）→ 进 k4-e2 login（ayapb-02.png）；读盘：/boot 4GiB ext4 sda1、swap 2GiB sda2、/ max sda3，fstab 按 UUID 挂载",
+      "media_sha": "a74d4072e639"
+    },
+    {
+      "family": "suse_autoyast",
+      "generation": "leap15.6",
+      "mode": "auto_plain",
+      "firmware": "uefi",
+      "state": "verified",
+      "verified_at": "2026-12-02",
+      "evidence": "2026-12-02 整机 k4-e4（EFI/32GB 空盘，openSUSE Leap 15.6）AutoYaST auto_plain UEFI：23:47:50 install done（hdd_set）→ 进 k4-e4 login（ayapu-02.png）；GPT 读盘：sda1 vfat /boot/efi 512MiB（UUID D269-EFF9）、sda2 /boot 4GiB、sda3 swap 2GiB、sda4 / max",
+      "media_sha": "a74d4072e639"
+    },
+    {
+      "family": "suse_autoyast",
+      "generation": "leap15.6",
+      "mode": "custom_plain",
+      "firmware": "bios",
+      "state": "verified",
+      "verified_at": "2026-12-02",
+      "evidence": "2026-12-02 整机 k4-e2（BIOS/32GB 空盘）AutoYaST custom_plain BIOS（boot2/swap2/root14，disk_size_gb=32）：23:57:33 install done → k4-e2 login（aycpb-02.png）；GPT（YaST 自动补 4MiB bios_boot）：/boot 2GiB、swap 2GiB、/ 14GiB，剩余 14GiB 未分配；容量前置校验放行",
+      "media_sha": "a74d4072e639"
+    },
+    {
+      "family": "suse_autoyast",
+      "generation": "leap15.6",
+      "mode": "custom_plain",
+      "firmware": "uefi",
+      "state": "verified",
+      "verified_at": "2026-12-02",
+      "evidence": "2026-12-02 整机 k4-e4（EFI/32GB 空盘）AutoYaST custom_plain UEFI（boot2/swap2/root14，disk_size_gb=32）：首次引导 initrd 拉取超时（环境性），reset 重试后 00:15:27 install done → k4-e4 login（aycpu-03.png）；sda1 ESP 512MiB vfat、sda2 /boot 2GiB、sda3 swap 2GiB、sda4 / 14GiB",
+      "media_sha": "a74d4072e639"
+    },
+    {
+      "family": "ubuntu_autoinstall",
+      "generation": "ubuntu24.04",
+      "mode": "advanced",
+      "firmware": "bios",
+      "state": "verified",
+      "verified_at": "2026-12-02",
+      "evidence": "2026-12-02 整机 k4-e2（BIOS/32GB 空盘，Ubuntu 24.04.5）autoinstall advanced（手写 curtin storage：ptable msdos + grub_device + 单分区 -1 打 flag boot → ext4 /，计划 90）：23:02:23 取应答（hook len=1247）→ 23:10:27 install done power_cycle=true → 23:11:12 ForceRestart → 23:11:17 boot_order_applied hdd,ethernet0 → 从盘进 k4-e2 login（aadb-03.png）；读盘 fstab：/dev/sda1 ext4 /（“/ was on /dev/sda1 during curtin installation”）、swap 回退 swap.img（片段未声明 swap），与手写几何一致。注：首两轮失败暴露两处产品缺陷——① 渲染层逐行 TrimSpace 抹平 YAML 缩进，config 列表项内 id/match 被顶到 storage 同级（已修为 dedent 后再补 4 空格，见 profile_answer.go）；② 首版片段写 ptable: mbr 被 T-139 拦下（curtin 只认 msdos/gpt），改 msdos 后通过",
+      "media_sha": "97f3d7ffb032"
+    },
+    {
+      "family": "ubuntu_autoinstall",
+      "generation": "ubuntu24.04",
+      "mode": "advanced",
+      "firmware": "uefi",
+      "state": "verified",
+      "verified_at": "2026-12-02",
+      "evidence": "2026-12-02 整机 k4-e4（EFI/32GB 空盘，Ubuntu 24.04.5）autoinstall advanced（手写 curtin storage：gpt + ESP 512M flag boot grub_device → fat32 /boot/efi + 剩余 -1 → ext4 /，计划 92）：23:15:05 取应答（hook len=1575）→ 23:19:02 install done power_cycle=true → 23:19:47 ForceRestart → 23:19:58 重启 → 23:20:53 cloud-init final → k4-e4 login（aadu-01.png）；读盘 fstab：/dev/sda2 ext4 /、/dev/sda1 vfat /boot/efi（UUID=7087-54AC），GPT 双分区与片段声明一致",
+      "media_sha": "97f3d7ffb032"
+    },
+    {
+      "family": "ubuntu_autoinstall",
+      "generation": "ubuntu24.04",
+      "mode": "auto_lvm",
+      "firmware": "bios",
+      "state": "verified",
+      "verified_at": "2026-12-04",
+      "evidence": "2026-12-02 整机 k4-e2（BIOS/32GB 空盘，Ubuntu 24.04.5）autoinstall auto_lvm：修复 volgroup 挂 format id 的崩溃（原报 'Filesystem' object has no attribute 'size'，改为 devices: [part-pv]、去掉 fstype: lvm 的 format）后，20:04:55 install done power_cycle=true → 20:05:40 ForceRestart（45s）→ 从盘进 k4-e2 login（al-03.png）；读盘 fstab：swap on /dev/vg0/swap（dm-uuid-LVM-wNm1da9z…）、/ on /dev/vg0/root、/boot on /dev/sda1",
+      "media_sha": "unrecorded"
+    },
+    {
+      "family": "ubuntu_autoinstall",
+      "generation": "ubuntu24.04",
+      "mode": "auto_lvm",
+      "firmware": "uefi",
+      "state": "verified",
+      "verified_at": "2026-12-04",
+      "evidence": "2026-12-02 整机 k4-e4（EFI/32GB 空盘，Ubuntu 24.04.5）autoinstall auto_lvm：20:17:23 install done power_cycle=true → 20:18:08 ForceRestart（45s）→ 从盘进 k4-e4 login（alu-02.png）；读盘 fstab：swap on /dev/vg0/swap（dm-uuid-LVM-WOgDHTN7…）、/ on /dev/vg0/root、/boot on /dev/sda2、/boot/efi on /dev/sda1 vfat",
+      "media_sha": "unrecorded"
+    },
+    {
+      "family": "ubuntu_autoinstall",
+      "generation": "ubuntu24.04",
+      "mode": "auto_plain",
+      "firmware": "bios",
+      "state": "verified",
+      "verified_at": "2026-12-04",
+      "evidence": "P1 全组合单测 + T-139 自检单测；2026-12-02 整机 k4-e2（BIOS/4GB/32GB 空盘，Ubuntu 24.04.5 iso 97f3d7ffb032，netboot=nfs）autoinstall auto_plain 全程无交互装完（prepared=1，consumed=1），关机读盘 fstab=/dev/disk/by-uuid /(ext4,sda3)、/boot(ext4,sda1)；ext4 超级块 /boot 1024.0MB、/ 29695.0MB，加 swap 2048MB = 32767MB=32GB−1MB；swap 分区有 SWAPSPACE2 签名但未进 fstab（系统改用 /swap.img）——见遗留项；非 autoinstall 族不复位已整机反证（k4-e2/PS-AP-B，Redfish 资产3）：18:36:35 install done power_cycle=false → 仅 Hdd/Once → 安装器自行重启 → 18:40:35 进 Debian GNU/Linux 12 k4-e2 tty1 login（d3-01.png），BMC 事件日志全程无 reset_request",
+      "media_sha": "97f3d7ffb032"
+    },
+    {
+      "family": "ubuntu_autoinstall",
+      "generation": "ubuntu24.04",
+      "mode": "auto_plain",
+      "firmware": "uefi",
+      "state": "verified",
+      "verified_at": "2026-12-04",
+      "evidence": "P1 全组合单测 + T-139 自检单测；2026-12-02 整机 k4-e4（EFI/4GB/32GB 空盘，Ubuntu 24.04.5 iso 97f3d7ffb032）autoinstall auto_plain UEFI 全程无交互装完并重启进 k4-e4 login；读盘 fstab=/ on sda4 ext4、/boot on sda2 ext4、/boot/efi on sda1 vfat（UUID=A964-EDCE）；ext4 超级块 /boot 1024.0MB、/ 29182.0MB，ESP 512MB + swap 2048MB 合计 32766MB；swap 分区已进 fstab（# swap was on /dev/sda3 during curtin installation，UUID=b0d5e742-79cf-4f6d-8955-6d2456c181cf）；非 autoinstall 族不复位已整机反证（k4-e2/PS-AP-B，Redfish 资产3）：18:36:35 install done power_cycle=false → 仅 Hdd/Once → 安装器自行重启 → 18:40:35 进 Debian GNU/Linux 12 k4-e2 tty1 login（d3-01.png），BMC 事件日志全程无 reset_request；2026-12-02 复跑 UEFI 收尾复位：k4-e4 / Redfish 资产3，18:48:49 install done power_cycle=true → 18:49:34 reset_request ForceRestart（45s，vmrun stop rc=0）→ 重置后从盘启动，Ubuntu 24.04.5 LTS k4-e4 tty1 出现 login（u-04.png），全程无人工；2026-12-02 复跑 UEFI 收尾复位：k4-e4 / Redfish 资产3，18:48:49 install done power_cycle=true → 18:49:34 reset_request ForceRestart（45s，vmrun stop rc=0）→ 重置后从盘启动，Ubuntu 24.04.5 LTS k4-e4 tty1 出现 login（u-04.png），全程无人工；2026-12-02 复跑 UEFI 收尾复位：k4-e4 / Redfish 资产3，18:48:49 install done power_cycle=true → 18:49:34 reset_request ForceRestart（45s，vmrun stop rc=0）→ 重置后从盘启动，Ubuntu 24.04.5 LTS k4-e4 tty1 出现 login（u-04.png），全程无人工",
+      "media_sha": "97f3d7ffb032"
+    },
+    {
+      "family": "ubuntu_autoinstall",
+      "generation": "ubuntu24.04",
+      "mode": "custom_plain",
+      "firmware": "bios",
+      "state": "verified",
+      "verified_at": "2026-12-02",
+      "evidence": "2026-12-02 整机 k4-e2（BIOS/32GB 空盘，Ubuntu 24.04.5）autoinstall custom_plain（boot 2 / swap 4 / home 8 / root 14 GB，计划 72）：20:58:16 取应答 → 21:05:13 install done power_cycle=true → 21:05:58 ForceRestart（45s）→ 21:06:03 boot_order_applied hdd,ethernet0 → 从盘进 k4-e2 login（cpb-21.png）；读盘 fstab：/boot=sda1 ext4、swap=sda2、/home=sda3 ext4、/=sda4 ext4。注：首轮 root 20GB（四分区合计 34816MiB \u003e 32768MiB）在 curtin block-meta simple 失败，说明产品当前未对「分区尺寸之和 \u003e 盘容量」做前置拦截",
+      "media_sha": "unrecorded"
+    },
+    {
+      "family": "ubuntu_autoinstall",
+      "generation": "ubuntu24.04",
+      "mode": "custom_plain",
+      "firmware": "uefi",
+      "state": "verified",
+      "verified_at": "2026-12-02",
+      "evidence": "2026-12-02 整机 k4-e4（EFI/32GB 空盘，Ubuntu 24.04.5）autoinstall custom_plain（esp 512M / boot 2 / swap 4 / home 8 / root 14 GB，计划 74）：21:14:32 取应答 → 21:17:52 install done power_cycle=true → 21:18:37 ForceRestart（45s）→ 21:18:48 起 → 进 k4-e4 login（cpu-02.png，cloud-init 完成并打印 host key）；读盘 fstab：/boot/efi=sda1 vfat、/boot=sda2 ext4、swap=sda3、/home=sda4 ext4、/=sda5 ext4",
+      "media_sha": "unrecorded"
+    },
+    {
+      "family": "windows",
+      "generation": "windows2019+",
+      "mode": "auto",
+      "firmware": "bios",
+      "state": "verified",
+      "verified_at": "2026-12-03",
+      "evidence": "P1 全组合单测 + P2 族序列化接入 + P3 运行期双份/门禁单测；2026-12-03 整机 k4-e2（BIOS/6GB/32GB lsisas1068/e1000e，Server 2019 iso f651cf4972bc，模板 119/方案 120）PXE 装机全自动：diskpart→wim_fetch(index2)→dism apply→dism /Set-ProductKey→bcdboot→receipt_done→重启，首启零交互（无密钥页、无语言页）直达桌面，输入模板口令 abcd1234 登录成功（v16-02.png）；口令已生效的独立证据：首启后在 Setup 自带 PE 读盘，C:\\Windows\\Panther\\unattend.xml 的 AdministratorPassword 已被写成 *SENSITIVE*DATA*DELETED*（Setup 消费口令后的固定写法，v13-02.png），UnattendGC\\setupact.log 记 Password set for 'Administrator' + oobeSystem pass status 0x0；时区 Asia/Shanghai 生效（客机 18:12 = 本地 CST）；Install.bat 断言含 dism /image:C:\\ /Set-ProductKey:N69G4-B89J2-4G8F4-WWYCC-J464C 且无 ProductKey 节点、无 UnattendCreatedUser/GeneralizationState/HKLM\\OOBSYS",
+      "media_sha": "f651cf4972bc"
+    },
+    {
+      "family": "windows",
+      "generation": "windows2019+",
+      "mode": "auto",
+      "firmware": "uefi",
+      "state": "verified",
+      "verified_at": "2026-12-03",
+      "evidence": "P1 全组合单测 + P2 族序列化接入 + P3 运行期双份/门禁单测；2026-12-03 整机 k4-e2（EFI/6GB/32GB lsisas1068/e1000e，Server 2019 iso f651cf4972bc，模板 121/方案 122）PXE 装机全自动：UEFI PXE→ipxe.efi→wimboot→WinPE→diskpart-uefi（ESP 100MB fat32 + MSR 128MB + 系统区 NTFS）→dism apply(index2)→dism /Set-ProductKey→bcdboot C:\\Windows /s S: /f UEFI→回执→重启；首启 EFI 固件直入锁屏（无密钥页、无语言页、OOBE 零页面），输入模板口令 abcd1234 登录进桌面（u3-02.png 锁屏 18:58 CST、u3-03.png 桌面 18:59）；修复：原先靠 reg query PEFirmwareType 判固件，Server 2019 WinPE 无该值（ISO 原生 Setup PE 实测同样没有，HKLM\\SYSTEM\\Setup 也没有），缺省 bios 会把 EFI 机器装成 MBR 单分区 + bcdboot /f BIOS 导致固件引导不了（Boot Manager 死循环，u1-04/05/06、u2-04/05/06/07.png），改为按计划固件渲染 OOBFW，探测只留 firmware-mismatch 告警",
+      "media_sha": "f651cf4972bc"
+    },
+    {
+      "family": "windows",
+      "generation": "windows2019+",
+      "mode": "auto",
+      "firmware": "uefi",
+      "state": "verified",
+      "verified_at": "2026-12-05",
+      "evidence": "P1 全组合单测 + P2 族序列化接入 + P3 运行期单测；2026-12-05 整机 k4-e2（EFI/6GB/40GB lsisas1068/vmxnet3，Server 2022 iso 4312c2086b38，模板 161/方案 164，win_drivers_mode=all）PXE 装机全自动：UEFI PXE→ipxe.efi→wimboot→WinPE（注入 vmxnet3 后网卡可用）→diskpart-uefi（ESP 100MB + MSR + 系统区 NTFS）→install.wim(index2, 4733634011 字节, 113 秒交付)→dism apply 10.0.20348.681→回执 09:47:34→自重启→09:49 首启零交互直达 Server 2022 锁屏（b5-09.png）→输入模板口令 abcd1234 登录进服务器管理器桌面（b5-11.png）；首轮反证：不加驱动注入时 WinPE「Windows IP 配置」为空、装机卡死（b5-06.png），改 win_drivers_mode=all 后精确命中 vmware-vmxnet3-1.9.21.0；已知：装完置启动顺序报 T-82（Redfish 资产 3 当时不可达），机器重启后仍从硬盘正常起，未回收",
+      "media_sha": "4312c2086b38"
+    },
+    {
+      "family": "windows",
+      "generation": "windows2019+",
+      "mode": "custom",
+      "firmware": "bios",
+      "state": "verified",
+      "verified_at": "2026-12-03",
+      "evidence": "Windows custom+BIOS 整机通过：WinPE diskpart 出 MBR+active 主分区（20GiB C=Windows / 余量 D=Data），dism 37%→装完→BIOS 从 active 分区引导→锁屏→abcd1234 登录进 Server 2019 桌面。时间线 prewpeinit 21:32:47→diskpart_done 21:32:54→dism_done 21:37:06→receipt_done 21:38:03。证据图 b1-01..04",
+      "media_sha": "unrecorded"
+    },
+    {
+      "family": "windows",
+      "generation": "windows2019+",
+      "mode": "custom",
+      "firmware": "uefi",
+      "state": "verified",
+      "verified_at": "2026-12-04",
+      "evidence": "P1 全组合单测 + P2 族序列化接入 + P3 运行期双份/门禁单测；2026-12-03 整机 k4-e2（EFI/6GB/32GB lsisas1068/e1000e，Server 2019 iso f651cf4972bc，模板 123/方案 124，win_partition_mode=custom，win_partitions=C:20GB label Windows + D:0 grow label Data）PXE 装机全自动：UEFI PXE→ipxe.efi→wimboot→WinPE→diskpart-uefi（ESP 100MiB fat32 assign S + MSR 128MiB + C 20GiB NTFS label Windows + D grow 占满余量 NTFS label Data）→wim_fetch(index2)→dism apply→dism /Set-ProductKey→bcdboot C:\\Windows /s S: /f UEFI→回执（19:17:07 receipt_done）→重启→首启 EFI 直入锁屏（c2-01.png，19:20 CST，无密钥页/语言页）→输入模板口令 abcd1234 登录进桌面（c2-02.png，19:21）；分区几何落地证据：装完直接解析 k4-e2.vmdk 内 GPT（vmdk_gpt.py），part1 EFI system partition 100MiB、part2 Microsoft reserved 128MiB、part3 Basic data 20.000GiB、part4 Basic data 11.775GiB（首扇区 42412032 至 67106815，即盘尾），与方案的 20GB + 0 grow 完全一致；修复：备料原先对 Windows 强制同时校验 UEFI 与 BIOS 两套几何（install.go 双 BuildPartitionPlan），而 custom+BIOS 在能力表是 N（T-131），把 UEFI-only 的 custom 方案整体拒掉（prepared=0）；现改为只严格校验计划固件，另一固件的 diskpart 未实现时铺 select disk 0/list disk 占位脚本（菜单固定注入两份 initrd，缺文件会让 wimboot 取不到 initrd），install.bat 的 OOBFW 来自计划，永不执行占位脚本；单测新增 TestPrepareInstall_WindowsCustomUEFIStagesStubForUnimplementedFirmware",
+      "media_sha": "f651cf4972bc"
+    }
+  ]
+}

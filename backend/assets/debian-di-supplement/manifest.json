@@ -1,0 +1,31 @@
+{
+  "arch": "amd64",
+  "schema": 1,
+  "versions": {
+    "6.1.0-35": {
+      "files": {
+        "ata-modules-6.1.0-35-amd64-di_6.1.137-1_amd64.udeb": "dd299ad7cdb92401c5e947e1cfd24e9c4915c44dee932c606d32e1f865904563",
+        "cdrom-core-modules-6.1.0-35-amd64-di_6.1.137-1_amd64.udeb": "9606b108be1ec5cd2ded30defc3537391d7acb136a55431a39b84f2370c946a8",
+        "crc-modules-6.1.0-35-amd64-di_6.1.137-1_amd64.udeb": "908d490460f6179b42a789c452863c7c0770fc7097d1ffedc5640d76b27dce53",
+        "kernel-image-6.1.0-35-amd64-di_6.1.137-1_amd64.udeb": "a1b1d165892ab03bee6171ada138c4899949e9af583ab14505ffc4d7a4161609",
+        "sata-modules-6.1.0-35-amd64-di_6.1.137-1_amd64.udeb": "eee6d87280c82cc13b84d43ecc09b0252be044e261b27c0b67996543b4b6420e",
+        "scsi-core-modules-6.1.0-35-amd64-di_6.1.137-1_amd64.udeb": "778060fd260108f0728d2bdb480796cbe8a120e4180414aeaeedab02cce092d2",
+        "scsi-modules-6.1.0-35-amd64-di_6.1.137-1_amd64.udeb": "a03eaa9d729eecafc8d3eb84ee9e9c177ea980f7165b751b9694fa10d9d9ea36"
+      },
+      "packages_sha256": "2bb5543eac28ffad270f806599521a4c48a2f83882857c228a5bb0b4ce05aa1f"
+    },
+    "6.1.0-39": {
+      "date": "20250910T000000Z",
+      "files": {
+        "ata-modules-6.1.0-39-amd64-di_6.1.148-1_amd64.udeb": "f6e810329666b84dfb88e2f4c8ef60ab1dcf7533d6967fb14df95918a524d79b",
+        "cdrom-core-modules-6.1.0-39-amd64-di_6.1.148-1_amd64.udeb": "a9bc4b2a9449cf4d74d704500f789dabd7f91643679e299b41f1ac16fbc53b6d",
+        "crc-modules-6.1.0-39-amd64-di_6.1.148-1_amd64.udeb": "2e14542b57bc8ffc93d91c84be181f158601584e71d7e595a3ec26b1f757945d",
+        "kernel-image-6.1.0-39-amd64-di_6.1.148-1_amd64.udeb": "ab1d17095e895384578cee2746af0a0a170ef25a697b83471aada5c6eb3f7a65",
+        "sata-modules-6.1.0-39-amd64-di_6.1.148-1_amd64.udeb": "d0faef27715bd1234bfbddfb4881bbce1024d9ce879f43e2cdb75ea4732931e7",
+        "scsi-core-modules-6.1.0-39-amd64-di_6.1.148-1_amd64.udeb": "1daead41ac4629d8815550c0ea17cb39ffa2ef0ea0e1c65b96f02bae59835545",
+        "scsi-modules-6.1.0-39-amd64-di_6.1.148-1_amd64.udeb": "3695749548d8f879b54b312ef0e41e24b6b975dd60ae302b3253c160d97251ef"
+      },
+      "packages_sha256": "35332bdef247db93646536a5b89eb792d2094c4da336f24e358b05436b8f6698"
+    }
+  }
+}

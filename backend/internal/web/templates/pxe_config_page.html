@@ -1,0 +1,492 @@
+<!-- P-W1 装机模板页 / GET /pxe-config（E-81）｜唯一根 id="page-pxe-config"，由 #main 以 innerHTML 承载
+     5 个可折叠 <details> 子项：GPL 引导镜像 / ISO 导入 / 应答模板 / 启动菜单 / 一键装机方案，
+     ISO / 应答 / 启动菜单 / 方案四项保留原 PXE 操作片段并提供「将当前结果存为模板」按钮
+     （隐藏表单复用 POST /templates，不新增端点），并保留模板管理（列表 + 创建/编辑/删除）。
+     GPL 引导镜像区只保留资源清单 + 自备二进制导入：引导由 pxe 层按架构从随包清单自动选。
+     数据面配置（监听地址 / 端口 / 地址池）不在本页：它只属于「装机服务」页，这里不再重复一份表单。
+     列表经 GET /ui/templates?kind=<kind> 由 app.js 渲染（同源 XHR，无内联脚本）；
+     写操作经 htmx POST：
+       POST /templates              （创建，表单 hx-post 默认指向此）
+       POST /templates/:id/update   （更新，app.js 在编辑时改写 hx-post 并附带隐藏 id）
+       POST /templates/:id/delete  （删除，列表项按钮由 app.js 经 XHR 提交）
+     body 字段由各子项表单的 data-wb-body-field 控件组成：
+       - 结构化子项（iso/batch）序列化为 JSON 后放入请求参数 body；
+       - 文本子项（answer/ipxe）用 data-wb-body-field="__raw__" 直接作为 body 文本。
+       - answer 另有 data-wb-profile-form：data-wb-profile-field 序列化为 {"__fmt":"profile",...}
+         JSON body，与纯文本表单共存，按 body 形态分流编辑回填，不新增 kind / 端点。
+       - batch 子项引用 iso / answer / ipxe 三类模板 id，供 ③ 装机计划逐台备料。
+     CSRF 双通道：表单隐藏 csrf_token 字段 + app.js 注入 X-CSRF-Token 头。
+     4 个固定挂载点由 AppShell 放在 #main 之外，本页不重复定义。 -->
+<section id="page-pxe-config" class="wb-page">
+  <div class="wb-page__head">
+    <div>
+      <h1 class="wb-page__title">装机模板</h1>
+      <p class="wb-page__subtitle">原 PXE 操作 + 可复用模板统一管理；每项操作保持原样，可一键另存当前配置/结果为模板，也可编辑 / 删除模板</p>
+    </div>
+  </div>
+
+  <!-- 顶部 Tab 导航即分区切换：每个 <details> 是一个面板，同一时刻只显示与当前 Tab
+       对应的那一个（其余带 hidden 属性），点选不再让五个块同时挂在页面上。
+       首屏服务器端直接渲染「引导镜像」面板为可见，其余 hidden，避免无 JS 闪烁；
+       切换与显隐全在 app.js（initConfigTabs），不新增端点、不改变表单结构。 -->
+  <nav class="wb-config-tabs" data-wb-config-tabs aria-label="装机模板分区">
+    <button type="button" class="wb-btn wb-btn--sm wb-tab--active" data-wb-config-tab="0">引导镜像</button>
+    <button type="button" class="wb-btn wb-btn--sm" data-wb-config-tab="1">介质导入</button>
+    <button type="button" class="wb-btn wb-btn--sm" data-wb-config-tab="2">应答模板</button>
+    <button type="button" class="wb-btn wb-btn--sm" data-wb-config-tab="3">启动菜单</button>
+    <button type="button" class="wb-btn wb-btn--sm" data-wb-config-tab="4">装机方案</button>
+  </nav>
+
+  <!-- 2) GPL 引导镜像（资源清单 + 自备二进制导入；不再有 kind=gpl 描述符模板：
+       实际下发哪一套由 pxe 层按 DHCP 架构从随包清单自动选，模板引用管不了这件事） -->
+  <details class="wb-config-group" data-wb-config-pane="0" open>
+    <summary>GPL 引导镜像</summary>
+    <div class="wb-config-group__body">
+      <p class="wb-pxe-hint">资源清单与 GPL 引导镜像（安装包已附带，可在此覆盖导入替换）。BIOS 下发 undionly.kpxe，UEFI x64 首选 snponly.efi（缺位回退 ipxe.efi），ARM64 用 ipxe-arm64.efi —— 全部按目标机架构自动选择，无需在装机方案里另选引导镜像模板。</p>
+      {{template "pxe_resources.html" .Resources}}
+      <form id="pxe-gpl-import-form" class="wb-form" method="post" action="/pxe/resources/import" enctype="multipart/form-data">
+        <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+        <div class="wb-form__grid">
+          <div class="wb-field">
+            <label class="wb-field__label" for="pxe-gpl-asset-name">引导镜像资产名</label>
+            <input class="wb-input" id="pxe-gpl-asset-name" type="text" name="asset_name" placeholder="如 boot/undionly.kpxe" required>
+          </div>
+          <div class="wb-field">
+            <label class="wb-field__label" for="pxe-gpl-asset-file">GPL 二进制文件（随包已附带，可替换）</label>
+            <input class="wb-input" id="pxe-gpl-asset-file" type="file" name="asset_file" required>
+          </div>
+        </div>
+        <div class="wb-toolbar">
+          <button type="button" class="wb-btn wb-btn--primary" hx-post="/pxe/resources/import" hx-target="#pxe-resources" hx-include="#pxe-gpl-import-form" hx-encoding="multipart/form-data" data-wb-submit>导入并回填 SHA256</button>
+        </div>
+      </form>
+    </div>
+  </details>
+
+  <!-- 3) ISO 导入与内核提取 kind=iso：模板管理置顶并框起来（每条模板一行，编辑/重命名走弹层），
+       导入与提取物在其下；产物表在 pxe_iso.html 里默认折叠，导入/查看后用 JS 自动展开。 -->
+  <details class="wb-config-group" data-wb-config-pane="1" hidden>
+    <summary>ISO 导入与内核提取 <span class="wb-badge wb-badge--neutral" data-wb-template-count="iso">0</span></summary>
+    <div class="wb-config-group__body">
+      <div class="wb-card wb-card--templates">
+        <div class="wb-card__head">
+          <div>
+            <h3 class="wb-card__title">ISO 模板</h3>
+            <p class="wb-card__intro">每个模板锁定一份 ISO：iso_sha12 对应 iso/&lt;sha12&gt;/ 目录（提取物按目录自动配套），os_key 决定一键装机的 os_type。新增入口在下方产物表每行的「存为模板」，编辑 / 重命名在每行的按钮。</p>
+          </div>
+        </div>
+        <ul class="wb-template-list" data-wb-template-list="iso" aria-live="polite">
+          <li class="wb-template-empty">加载中…</li>
+        </ul>
+      </div>
+
+      {{template "pxe_iso.html" .ISO}}
+
+      <!-- Windows 驱动库（第 3/5 项）：与介质导入同页——驱动按介质版本判适用性，
+           包不进 exe，整包注入 WinPE + 目标系统。 -->
+      {{template "pxe_drivers.html" .Drivers}}
+
+      <!-- 隐藏的「一键另存」载体：产物表每行的「存为模板」用它填 sha256/os_key 后提交 POST /templates。
+           侧栏那个「将当前 ISO 产物存为模板」全局按钮已下线（产物行内的入口才是实际路径）。 -->
+      <form class="wb-form" data-wb-quick-form data-wb-template-form data-wb-template-kind="iso"
+            hx-post="/templates" hx-target="#page-pxe-config" hx-swap="none" hidden>
+        <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+        <input type="hidden" name="kind" value="iso">
+        <input type="hidden" name="name">
+        <input type="hidden" name="description">
+        <input type="text" name="iso_sha256" data-wb-body-field="iso_sha256" hidden>
+        <input type="text" name="iso_sha12" data-wb-body-field="iso_sha12" hidden>
+        <input type="text" name="os_key" data-wb-body-field="os_key" hidden>
+      </form>
+    </div>
+  </details>
+
+  <!-- 4) 应答文件模板 kind=answer（kickstart / preseed 等文本） -->
+  <details class="wb-config-group" data-wb-config-pane="2" hidden>
+    <summary>应答文件模板 <span class="wb-badge wb-badge--neutral" data-wb-template-count="answer">0</span></summary>
+    <div class="wb-config-group__body">
+
+      <div class="wb-card wb-card--templates">
+        <div class="wb-card__head">
+          <div>
+            <h3 class="wb-card__title">应答文件模板</h3>
+            <p class="wb-card__intro">模板与目标系统无关：一份模板可被任意多个「一键装机方案」引用，格式与 OS 的兼容性只在方案合成引导链时校验，这里不按 OS 推断格式。下面是已保存的模板（正文可编辑 / 删除），新增在下方两个填写区末尾保存。</p>
+          </div>
+        </div>
+        <ul class="wb-template-list" data-wb-template-list="answer" aria-live="polite">
+          <li class="wb-template-empty">加载中…</li>
+        </ul>
+      </div>
+
+      <!-- 4a) 系统安装配置（结构化）：主填写方式，kind=answer，body 为 {"__fmt":"profile", ...} -->
+      <h4 class="wb-form__section-title">系统安装配置（结构化）· 主要填写方式</h4>
+      <p class="wb-pxe-hint">按字段填写后保存为「应答文件模板」，装机时由服务端渲染成对应格式：麒麟 / 红帽 / CentOS / UOS → kickstart，Ubuntu → autoinstall 或 preseed，Debian → preseed，Windows → unattend。</p>
+      <form class="wb-form wb-pxe-form" data-wb-template-form data-wb-template-kind="answer" data-wb-profile-form
+            hx-post="/templates" hx-target="#page-pxe-config" hx-swap="none" data-wb-busy-region>
+        <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+        <input type="hidden" name="kind" value="answer">
+        <div class="wb-form__grid">
+          <div class="wb-form__field">
+            <label class="wb-field__label">名称</label>
+            <input class="wb-input" type="text" name="name" required>
+          </div>
+          <div class="wb-form__field">
+            <label class="wb-field__label">描述</label>
+            <input class="wb-input" type="text" name="description">
+          </div>
+        </div>
+        <div class="wb-form__section">
+          <h4 class="wb-form__section-title">目标系统</h4>
+          <div class="wb-form__grid">
+            <div class="wb-form__field">
+              <label class="wb-field__label">目标系统</label>
+              <select class="wb-input" name="target_os" data-wb-profile-field="target_os">
+                <option value="kylin" selected>麒麟 Kylin</option>
+                <option value="centos-rhel">CentOS / RHEL</option>
+                <option value="openeuler">openEuler</option>
+                <option value="uos">统信 UOS</option>
+                <option value="ubuntu">Ubuntu</option>
+                <option value="debian">Debian</option>
+                <option value="suse">SUSE (SLES / openSUSE)</option>
+                <option value="windows">Windows</option>
+              </select>
+            </div>
+          </div>
+          <p class="wb-pxe-hint">选择目标系统后，工具自动生成对应格式的应答文件（麒麟/红帽/UOS/openEuler→kickstart，Ubuntu→autoinstall，Debian→preseed，SUSE→AutoYaST，Windows→unattend）。openEuler 默认最小系统命令行，不提供图形桌面选项。</p>
+          <div data-wb-profile-group="os:ubuntu|debian|suse" hidden>
+            <div class="wb-form__field">
+              <label class="wb-field__label">应答格式</label>
+              <select class="wb-input" name="answer_format" data-wb-profile-field="answer_format">
+                <option value="" selected>自动（按目标系统：Ubuntu 为 autoinstall，Debian 为 preseed，SUSE 为 autoyast）</option>
+                <option value="preseed">老式 Debian/Ubuntu preseed</option>
+                <option value="autoyast">SUSE AutoYaST</option>
+              </select>
+            </div>
+          </div>
+          {{template "pxeOsWindowsImage" .OsFields}}
+        </div>
+        <div class="wb-form__section">
+          <h4 class="wb-form__section-title">磁盘分区</h4>
+          <div class="wb-form__grid">
+            <div class="wb-form__field">
+              <label class="wb-field__label">目标固件（BIOS / UEFI）</label>
+              <select class="wb-input" name="firmware" data-wb-profile-field="firmware">
+                <option value="auto" selected>自动（两套都备，按机器实际固件引导）</option>
+                <option value="bios">仅 BIOS（Legacy）</option>
+                <option value="uefi">仅 UEFI</option>
+              </select>
+              <p class="wb-pxe-hint">自动：Linux 同时生成 BIOS 与 UEFI 两套分区/应答，机器按自己的固件取用（两套都必须合法，任一套有问题整份拒绝）；Windows 的固件由安装环境现场探测。选「仅 BIOS / 仅 UEFI」只备一套，机器实际固件不符时不会硬装，会停在「固件不匹配」提示上。</p>
+            </div>
+          </div>
+          {{template "pxeOsLinuxDisk" .OsFields}}
+          <p class="wb-pxe-hint"><span data-wb-profile-group="os:!windows">Linux 按这些大小自动生成分区（含 LVM 选项）；精确控制请用下方手写分区指令。</span><span data-wb-profile-group="os:windows" hidden>Windows 不使用上方通用分区方式 / LVM 选项：分区由专属的 win_partition_mode / win_partitions 配置（按固件自适应：UEFI 三分区 / BIOS 两分区）；桌面环境固定 none（最小系统命令行）。如需自定义请在下方选择「自定义分区」。</span></p>
+          <!-- Windows 自定义分区：外层 os:windows 包内层 win_partition_mode:custom，
+               DOM 嵌套实现「仅 Windows 且选自定义才显示」（syncProfileVisibility 单规则只支持一个 key:value）。
+               行字段用 data-wb-partition-field（不是 data-wb-profile-field），避免被标量循环覆盖。 -->
+          {{template "pxeOsWindowsDisk" .OsFields}}
+          <details class="wb-pxe-advanced" data-wb-profile-group="os:!windows">
+            <summary>高级：手写分区指令（兼容老模板）</summary>
+            {{template "pxeOsLinuxCustomPart" .OsFields}}
+          </details>
+        </div>
+        <div class="wb-form__section">
+          <h4 class="wb-form__section-title">网络与系统</h4>
+          <div class="wb-form__grid">
+            <div class="wb-form__field">
+              <label class="wb-field__label">主机名</label>
+              <input class="wb-input" type="text" name="hostname" data-wb-profile-field="hostname" value="node1" placeholder="如 node1">
+            </div>
+            <div class="wb-form__field">
+              <label class="wb-field__label">IP 模式</label>
+              <select class="wb-input" name="ip_mode" data-wb-profile-field="ip_mode">
+                <option value="dhcp" selected>DHCP</option>
+                <option value="static">静态 IP</option>
+              </select>
+            </div>
+          </div>
+          <div data-wb-profile-group="ip_mode:static" hidden>
+            <div class="wb-form__grid">
+              <div class="wb-form__field">
+                <label class="wb-field__label">静态 IP</label>
+                <input class="wb-input" type="text" name="static_ip" data-wb-profile-field="static_ip" placeholder="未设置（走 DHCP）">
+                <p class="wb-pxe-hint">留空表示未设置（走 DHCP），不会渲染为 0.0.0.0；静态模式下填写实际 IP（如 192.168.17.222）。</p>
+              </div>
+              <div class="wb-form__field">
+                <label class="wb-field__label">子网掩码</label>
+                <input class="wb-input" type="text" name="netmask" data-wb-profile-field="netmask" placeholder="默认 255.255.255.0（/24）">
+                <p class="wb-pxe-hint">留空按 /24；非 /24 网段填点分掩码，如 255.255.252.0（/22）。<span data-wb-netmask-prefix>当前按 /24</span></p>
+              </div>
+              <div class="wb-form__field">
+                <label class="wb-field__label">网关</label>
+                <input class="wb-input" type="text" name="gateway" data-wb-profile-field="gateway" placeholder="如 192.168.17.2">
+              </div>
+              <div class="wb-form__field">
+                <label class="wb-field__label">DNS</label>
+                <input class="wb-input" type="text" name="dns" data-wb-profile-field="dns" placeholder="如 192.168.17.2">
+              </div>
+            </div>
+          </div>
+          <div class="wb-form__grid">
+            <div class="wb-form__field">
+              <label class="wb-field__label">时区</label>
+              <input class="wb-input" type="text" name="timezone" data-wb-profile-field="timezone" value="Asia/Shanghai" placeholder="如 Asia/Shanghai">
+            </div>
+            <div data-wb-profile-group="os:!windows" hidden>
+              <div class="wb-form__field">
+                <label class="wb-field__label">NTP 服务器</label>
+                <input class="wb-input" type="text" name="ntp" data-wb-profile-field="ntp" value="ntp.aliyun.com" placeholder="如 ntp.aliyun.com">
+              </div>
+            </div>
+            {{template "pxeOsLinuxDesktop" .OsFields}}
+          </div>
+          <div class="wb-form__grid" data-wb-profile-group="os:!windows" data-wb-os-only="linux" hidden>
+            <div class="wb-form__field">
+              <label class="wb-field__label">系统语言</label>
+              <select class="wb-input" name="locale" data-wb-profile-field="locale">
+                <option value="" selected>默认（English · en_US.UTF-8）</option>
+                <option value="zh_CN.UTF-8">简体中文 · zh_CN.UTF-8</option>
+                <option value="en_US.UTF-8">English · en_US.UTF-8</option>
+              </select>
+              <p class="wb-pxe-hint">写入 kickstart 的 <code>lang</code>、preseed 的 <code>locale</code>、autoinstall 的 <code>locale</code>。中文配合无桌面（text 安装界面）时，若安装器缺中文字体会显示异常，建议选桌面环境或保持 English。</p>
+            </div>
+            <div class="wb-form__field">
+              <label class="wb-field__label">键盘布局</label>
+              <select class="wb-input" name="keyboard" data-wb-profile-field="keyboard">
+                <option value="" selected>默认（美式 · us）</option>
+                <option value="us">美式 · us</option>
+                <option value="cn">中文 · cn</option>
+              </select>
+              <p class="wb-pxe-hint">写入 kickstart 的 <code>keyboard</code>、preseed 的 <code>layoutcode</code>、autoinstall 的 <code>keyboard.layout</code>。</p>
+            </div>
+          </div>
+          <p class="wb-pxe-hint" data-wb-profile-group="os:windows" hidden>Windows 的安装界面与系统语言由安装介质（install.wim 语言资源）决定，这里不单独设置，生成时保持当前默认。</p>
+        </div>
+        <div class="wb-form__section">
+          <h4 class="wb-form__section-title">凭据</h4>
+          <div data-wb-profile-group="os:!windows" hidden>
+            <div class="wb-form__field">
+              <label class="wb-field__label">root 密码 <span class="wb-pxe-hint">仅保存在本机模板；装机时自动转为 SHA512 哈希写入应答文件，网络分发不含明文</span></label>
+              <input class="wb-input" type="password" name="root_password" data-wb-profile-field="root_password" autocomplete="new-password" placeholder="装机 root 密码；编辑时留空表示沿用原值">
+            </div>
+          </div>
+          <div data-wb-profile-group="os:windows" hidden>
+            <p class="wb-pxe-hint">Windows 模式不使用这三项</p>
+          </div>
+          {{template "pxeOsWindowsCredentialNote" .OsFields}}
+        </div>
+        <div class="wb-form__actions">
+          <button type="submit" class="wb-btn wb-btn--primary" data-wb-submit><span data-wb-label>保存为装机模板模板</span></button>
+          <button type="button" class="wb-btn" data-wb-template-cancel hidden>取消编辑</button>
+        </div>
+      </form>
+
+      <!-- 4b) 纯文本应答：补充方式，默认收起；与结构化并列，均可保存为模板被方案引用 -->
+      <details class="wb-pxe-advanced" data-wb-answer-text-pane>
+        <summary>纯文本应答（补充）：粘贴 kickstart / preseed 原文</summary>
+        <div class="wb-pxe-advanced__body">
+          <p class="wb-pxe-hint">只支持两种格式：kickstart（麒麟 / 红帽 / CentOS / UOS 的 RHEL dracut 链路）、preseed（Ubuntu 老式 d-i）。autoinstall / unattend 的应答不是单文件（分别是 cloud-init 的 user-data + meta-data 目录、按固件分支的两份 XML），请用上方结构化配置。</p>
+          <p class="wb-pxe-hint">正文原样落盘，只做占位符替换：可用 @@TARGET_IP@@ @@GATEWAY@@ @@HOSTNAME@@ @@NEXT_SERVER@@ @@OS_VERSION@@ @@NETWORK_LINE@@ @@INSTALL_URL@@ 等；渲染后不允许残留未替换的占位符。</p>
+          <p class="wb-pxe-hint">内置骨架（只加载正文供修改，不会自动保存）：</p>
+          <div class="wb-toolbar">
+            <button type="button" class="wb-btn" data-wb-load-skeleton="kickstart">加载 kickstart 骨架</button>
+            <button type="button" class="wb-btn" data-wb-load-skeleton="preseed">加载 preseed 骨架</button>
+          </div>
+      <form class="wb-form" data-wb-template-form data-wb-template-kind="answer"
+            hx-post="/templates" hx-target="#page-pxe-config" hx-swap="none" data-wb-busy-region>
+        <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+        <input type="hidden" name="kind" value="answer">
+        <div class="wb-form__field">
+          <label class="wb-field__label">名称</label>
+          <input class="wb-input" type="text" name="name" required>
+        </div>
+        <div class="wb-form__field">
+          <label class="wb-field__label">描述</label>
+          <input class="wb-input" type="text" name="description">
+        </div>
+        <div class="wb-form__field">
+          <label class="wb-field__label">应答格式 <span class="wb-pxe-hint">随模板一起保存，与目标系统无关；方案合成引导链时才校验是否匹配</span></label>
+          <select class="wb-input" name="answer_format" data-wb-answer-format>
+            <option value="kickstart" selected>kickstart（麒麟 / 红帽 / CentOS / UOS）</option>
+            <option value="preseed">preseed（Debian / Ubuntu 老式 d-i）</option>
+          </select>
+        </div>
+        <div class="wb-form__field">
+          <label class="wb-field__label">正文（kickstart / preseed 原文）</label>
+          <textarea class="wb-input" rows="10" data-wb-body-field="__raw__" placeholder="粘贴应答文件内容，或点上方「加载骨架」后修改"></textarea>
+        </div>
+        <div class="wb-form__actions">
+          <button type="submit" class="wb-btn wb-btn--primary" data-wb-submit><span data-wb-label>保存纯文本应答</span></button>
+          <button type="button" class="wb-btn" data-wb-template-cancel hidden>取消编辑</button>
+        </div>
+      </form>
+        </div>
+      </details>
+    </div>
+  </details>
+
+  <!-- 5) iPXE 脚本与启动菜单 kind=ipxe（脚本 / 菜单文本） -->
+  <details class="wb-config-group" data-wb-config-pane="3" hidden>
+    <summary>启动菜单 <span class="wb-badge wb-badge--neutral" data-wb-template-count="ipxe">0</span></summary>
+    <div class="wb-config-group__body">
+      <!-- 模板管理置顶并框起来：与「介质导入」「应答模板」同款卡片，每条模板一行、编辑/重命名走行内按钮 -->
+      <div class="wb-card wb-card--templates">
+        <div class="wb-card__head">
+          <div>
+            <h3 class="wb-card__title">iPXE / 启动菜单自定义模板</h3>
+            <p class="wb-card__intro">默认自动匹配：内置菜单由服务端按目标 OS / 架构自动选（麒麟、CentOS/RHEL、Ubuntu、Windows 等都有对应内置菜单），<strong>通常不需要配置这一项</strong>。只有要覆盖某个系统的菜单时才需自定义：编辑 / 重命名走行内按钮的弹层，也可以从「内置菜单预览」弹层里把内置正文一键存为模板。</p>
+          </div>
+        </div>
+        <ul class="wb-template-list" data-wb-template-list="ipxe" aria-live="polite">
+          <li class="wb-template-empty">加载中…</li>
+        </ul>
+      </div>
+
+      <p class="wb-pxe-hint">内置菜单只读查看；要定制就在预览弹层里「存为模板」或「改完再存」，正文在新开的模板弹层里改。</p>
+      <!-- 内置菜单正文镜像节点：由 Go 模板从 .MenuTexts 注入（真源 backend/internal/pxe/templates/*.txt，
+           sync_static.sh 不同步它们，故正文绝不硬编码进 app.js）。用普通 <pre hidden> 而非
+           <script type="text/plain">：后者会被离线门禁判为内联脚本正文，且 raw-text 元素不反转义。
+           app.js 按 [data-wb-ipxe-menu="<key>"] 的 textContent 读取。 -->
+      <pre data-wb-ipxe-menu="install_menu.txt" hidden>{{index .MenuTexts "install_menu.txt"}}</pre>
+      <pre data-wb-ipxe-menu="install_menu_rhel6.txt" hidden>{{index .MenuTexts "install_menu_rhel6.txt"}}</pre>
+      <pre data-wb-ipxe-menu="install_menu_ubuntu.txt" hidden>{{index .MenuTexts "install_menu_ubuntu.txt"}}</pre>
+      <pre data-wb-ipxe-menu="install_menu_preseed.txt" hidden>{{index .MenuTexts "install_menu_preseed.txt"}}</pre>
+      <pre data-wb-ipxe-menu="install_menu_debian.txt" hidden>{{index .MenuTexts "install_menu_debian.txt"}}</pre>
+      <pre data-wb-ipxe-menu="install_menu_suse.txt" hidden>{{index .MenuTexts "install_menu_suse.txt"}}</pre>
+      <pre data-wb-ipxe-menu="install_menu_windows.txt" hidden>{{index .MenuTexts "install_menu_windows.txt"}}</pre>
+      <div class="wb-pxe-preview">
+        <label class="wb-field__label" for="wb-ipxe-preview-select">内置菜单预览（只读；弹层里可存为模板或改完再存）</label>
+        <div class="wb-toolbar">
+          <select class="wb-input" id="wb-ipxe-preview-select" data-wb-ipxe-preview-select>
+            <option value="install_menu.txt">麒麟/UOS/CentOS 通用</option>
+            <option value="install_menu_rhel6.txt">CentOS/RHEL 6 世代</option>
+            <option value="install_menu_ubuntu.txt">Ubuntu autoinstall</option>
+            <option value="install_menu_preseed.txt">Ubuntu preseed</option>
+            <option value="install_menu_debian.txt">Debian preseed</option>
+            <option value="install_menu_suse.txt">SUSE AutoYaST</option>
+            <option value="install_menu_windows.txt">Windows wimboot</option>
+          </select>
+          <button type="button" class="wb-btn" data-wb-ipxe-preview-open>查看内置菜单</button>
+        </div>
+      </div>
+      <!-- iPXE 模板的编辑 / 新增统一走弹层（app.js openIpxeTemplateDialog）：页面上不再常驻一整块
+           名称 / 描述 / body / target_os 表单，也不再单设「新建模板」按钮 —— 行内「编辑 / 重命名」
+           和预览弹层的「存为模板 / 改完再存」都直接开弹层。 -->
+      <form class="wb-form" data-wb-quick-form data-wb-template-form data-wb-template-kind="ipxe"
+            hx-post="/templates" hx-target="#page-pxe-config" hx-swap="none" hidden>
+        <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+        <input type="hidden" name="kind" value="ipxe">
+        <input type="hidden" name="name">
+        <input type="hidden" name="description">
+        <textarea data-wb-body-field="__raw__" hidden></textarea>
+        <input type="text" name="target_os" data-wb-body-field="target_os" hidden>
+      </form>
+    </div>
+  </details>
+
+  <!-- 6) 一键装机方案 kind=batch：引用前 5 类模板，单台一键装机与批量装机共用 -->
+  <details class="wb-config-group" data-wb-config-pane="4" hidden>
+    <summary>一键装机方案（单台 / 批量通用） <span class="wb-badge wb-badge--neutral" data-wb-template-count="batch">0</span></summary>
+    <div class="wb-config-group__body">
+      <p class="wb-pxe-hint">方案引用 3 类模板（ISO / 应答 / 可选的自定义 iPXE 菜单）；单台一键装机与批量装机共用同一份方案。数据面配置与引导镜像不在此列 —— 监听地址 / 端口 / 地址池恒定取「装机服务」页当前配置，引导二进制按架构从随包 GPL 资源自动选；ISO 与应答必填，菜单留空即用内置。</p>
+      <div class="wb-card wb-card--templates">
+        <div class="wb-card__head">
+          <div>
+            <h3 class="wb-card__title">一键装机方案模板</h3>
+            <p class="wb-card__intro">每条方案锁定一套「ISO + 应答 + 可选菜单」的引用组合，一键装机与批量装机都从这里取方案；编辑 / 重命名走行内按钮，新增在下方表单里保存。</p>
+          </div>
+        </div>
+        <ul class="wb-template-list" data-wb-template-list="batch" aria-live="polite">
+          <li class="wb-template-empty">加载中…</li>
+        </ul>
+      </div>
+      <form class="wb-form" data-wb-template-form data-wb-template-kind="batch"
+            hx-post="/templates" hx-target="#page-pxe-config" hx-swap="none" data-wb-busy-region>
+        <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+        <input type="hidden" name="kind" value="batch">
+        <div class="wb-form__field">
+          <label class="wb-field__label">名称</label>
+          <input class="wb-input" type="text" name="name" required>
+        </div>
+        <div class="wb-form__field">
+          <label class="wb-field__label">描述</label>
+          <input class="wb-input" type="text" name="description">
+        </div>
+        <div class="wb-form__field">
+          <label class="wb-field__label">目标操作系统（必填其一：此处或所引用 ISO 模板的 os_key）</label>
+          <select class="wb-input" name="target_os" data-wb-body-field="target_os">
+            <option value="">不指定（由 ISO 模板 os_key 推断）</option>
+            <option value="kylin">麒麟 Kylin</option>
+            <option value="centos-rhel">CentOS / RHEL</option>
+            <option value="openeuler">openEuler</option>
+            <option value="uos">统信 UOS</option>
+            <option value="ubuntu">Ubuntu</option>
+            <option value="debian">Debian</option>
+            <option value="suse">SUSE (SLES / openSUSE)</option>
+            <option value="windows">Windows</option>
+          </select>
+        </div>
+        <div class="wb-form__field">
+          <label class="wb-field__label">ISO / 内核模板（系统版本取自已锁定介质的「介质版本（检测）」，此处不再填写版本）</label>
+          <select class="wb-input" data-wb-template-select="iso" name="iso_id" data-wb-body-field="iso_id"><option value="">不引用</option></select>
+          <span class="wb-field__hint">版本的唯一来源是介质：Windows 用 install.wim 检出的 build，Linux 用 .treeinfo / os-release / .disk/info 检出的版本；检测不到时在「介质」页该行点「补版本」填好（必填），未补版本的介质不能存为模板。</span>
+        </div>
+        <div class="wb-form__field">
+          <label class="wb-field__label">应答文件模板</label>
+          <select class="wb-input" data-wb-template-select="answer" name="answer_id" data-wb-body-field="answer_id"><option value="">不引用</option></select>
+        </div>
+        <!-- Windows 驱动注入（第 4/5 项，2026-11-29 改）：
+             ① 主开关「启用 Windows 驱动注入」默认不勾 —— 不勾提交 win_drivers_mode=off，
+                非 Windows 方案误开开关后能真正改回「不生效」；老方案的兼容口径见 app.js。
+             ② 勾上后二选一：全部注入 / 自定义注入（同一组 radio，互斥）。
+             ③ 自定义注入走弹框勾选（可按驱动名 / 适用版本搜索），弹框数据来自下面的隐藏目录块。 -->
+        <details class="wb-form__advanced" data-wb-driver-block>
+          <summary>高级：Windows 驱动注入（默认不启用，仅 Windows 方案需要）</summary>
+          <div class="wb-form__field">
+            <label class="wb-field__label">
+              <input type="checkbox" data-wb-driver-enable> 启用 Windows 驱动注入（打勾才生效）
+            </label>
+            <span class="wb-field__hint">不勾 = 方案保存 <span class="wb-mono">win_drivers_mode=off</span>，备料一个驱动都不带；后续想用再回来打勾即可，不会留「改不回去」的状态。</span>
+          </div>
+          <div class="wb-form__field" data-wb-driver-mode hidden>
+            <label class="wb-field__label">
+              <input type="radio" name="wb_driver_mode_ui" value="all" data-wb-driver-mode-pick checked> 全部注入（库里的包全部带上）
+            </label>
+            <label class="wb-field__label">
+              <input type="radio" name="wb_driver_mode_ui" value="custom" data-wb-driver-mode-pick> 自定义注入（只带弹框里勾中的包）
+            </label>
+            <span class="wb-field__hint">两种方式二选一。判定徽标按当前第一份 Windows 介质的检测 build 计算；判定只影响提示，注入仍交给 PnP 按硬件 ID 匹配。</span>
+          </div>
+          <div class="wb-form__field" data-wb-driver-custom hidden>
+            <div class="wb-toolbar">
+              <button type="button" class="wb-btn wb-btn--sm" data-wb-driver-pick-open>打开驱动勾选弹框</button>
+              <span class="wb-field__hint" data-wb-driver-picked>未选择驱动包</span>
+            </div>
+            <div data-wb-driver-selected hidden></div>
+            {{if not .Drivers.Items}}
+            <span class="wb-field__hint">驱动库为空：先在「介质」页下方的 Windows 驱动库上传 .zip / .cab，自定义注入才有可勾选项。</span>
+            {{end}}
+          </div>
+          <!-- 弹框数据源：只放名称与判定文本，不渲染成可见列表（避免表单过长） -->
+          <div id="wb-driver-catalog" data-wb-driver-catalog hidden>
+            {{range .Drivers.Items}}
+            <span data-drv-name="{{.Name}}" data-drv-inf="{{.INFs}}" data-drv-tier="{{.TierText}}" data-drv-detail="{{.TierDetail}}" data-drv-target="{{.TargetLabel}}" data-drv-media="{{.MediaText}}" data-drv-media-full="{{.MediaFull}}" data-drv-files="{{.Files}}" data-drv-size="{{.SizeText}}" data-drv-sections="{{range .Sections}}{{.}} {{end}}" data-drv-valid="{{if .Valid}}1{{else}}0{{end}}">{{.Name}}</span>
+            {{end}}
+          </div>
+        </details>
+        <!-- 信息密度：菜单模板属「极少需要覆盖」的高级项，默认折叠；不填即用内置菜单，
+             字段仍参与序列化，折叠不影响提交。 -->
+        <details class="wb-form__advanced">
+          <summary>高级：自定义 iPXE 启动菜单（通常留空，使用内置菜单）</summary>
+          <div class="wb-form__field">
+            <label class="wb-field__label">iPXE 脚本与菜单模板</label>
+            <select class="wb-input" data-wb-template-select="ipxe" name="ipxe_id" data-wb-body-field="ipxe_id"><option value="">默认模板（内置）</option></select>
+          </div>
+        </details>
+        <div class="wb-form__actions">
+          <button type="submit" class="wb-btn wb-btn--primary" data-wb-submit><span data-wb-label>保存</span></button>
+          <button type="button" class="wb-btn" data-wb-template-cancel hidden>取消编辑</button>
+        </div>
+      </form>
+    </div>
+  </details>
+</section>

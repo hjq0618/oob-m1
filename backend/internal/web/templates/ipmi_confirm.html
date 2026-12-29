@@ -1,0 +1,31 @@
+<!-- C-IPMI-Confirm（M2 E-21）｜唯一根 id="dialog-slot"
+     高危电源二次确认；仅展示资产名 / BMC IP / 操作枚举，绝不含凭据 / 口令 / 密文。
+     确认按钮 hx-post 同一路径并带 confirm=1；含 csrf_token 隐藏字段（DEC-03 双通道）。
+     执行成功后由服务端 OOB 清空 #dialog-slot 并刷新 #ipmi-result（E-21 落地）。 -->
+<div id="dialog-slot" class="wb-dialog-slot">
+  <div class="wb-dialog-overlay" data-wb-dialog-close>
+    <div class="wb-dialog" role="dialog" aria-modal="true" aria-labelledby="ipmi-confirm-title">
+      <h2 class="wb-dialog__title" id="ipmi-confirm-title"><span aria-hidden="true">&#9888;</span> 确认执行高危电源操作？</h2>
+      <div class="wb-dialog__body">
+        <div class="wb-dialog__target">
+          <div>资产：<span class="wb-readonly__value">{{.TargetName}}</span></div>
+          <div>BMC IP：<span class="wb-readonly__value wb-mono">{{.TargetIP}}</span></div>
+          <div>操作：<span class="wb-readonly__value wb-mono">{{.Action}}</span></div>
+        </div>
+        <div class="wb-dialog__warn">该操作会直接断电 / 重启 / 复位服务器，可能造成数据丢失或业务中断。请确认目标已安全关机，或已征得相关业务方同意后再执行。</div>
+        <form id="ipmi-power-confirm-form" method="post" action="/assets/{{.AssetID}}/ipmi/power"
+              hx-post="/assets/{{.AssetID}}/ipmi/power" hx-target="#ipmi-result" hx-swap="innerHTML" data-wb-busy-region>
+          <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+          <input type="hidden" name="action" value="{{.Action}}">
+          <input type="hidden" name="confirm" value="1">
+          <div class="wb-dialog__actions">
+            <button type="button" class="wb-btn" data-wb-dialog-close data-wb-autofocus>取消</button>
+            <button type="submit" class="wb-btn wb-btn--danger" data-wb-submit>
+              <span data-wb-label>确认执行</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>

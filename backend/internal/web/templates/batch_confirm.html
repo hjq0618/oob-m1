@@ -1,0 +1,38 @@
+<!-- C-Batch-Confirm（M5 E-78 / E-87 / E-88）｜唯一根 id="dialog-slot"
+     服务端二次确认双闸的统一片段：#dialog-slot 是 layout.html 固定槽位（位于 #main 之外），
+     本片段仅填充其内容，确认按钮仍 hx-post 同一端点并带 confirm=1（服务端才真正执行）。
+     只展示系统枚举 / 资产 ID / 计数 / 固定文案；绝不含凭据、口令、密文、BMC 地址。
+     取消按钮复用 app.js 的 data-wb-dialog-close 委托（清空 #dialog-slot，不发任何请求）。 -->
+<div id="dialog-slot" class="wb-dialog-slot">
+  <div class="wb-dialog-overlay" data-wb-dialog-close>
+    <div class="wb-dialog" role="dialog" aria-modal="true" aria-labelledby="batch-confirm-title">
+      <h2 class="wb-dialog__title" id="batch-confirm-title"><span aria-hidden="true">&#9888;</span> {{.Title}}</h2>
+      <div class="wb-dialog__body">
+        <div class="wb-dialog__target">
+          <div>操作：<span class="wb-readonly__value">{{.OpLabel}}</span></div>
+          {{if .JobID}}<div>任务：<span class="wb-readonly__value wb-mono">{{.JobID}}</span></div>{{end}}
+          <div>动作：<span class="wb-readonly__value wb-mono">{{.Action}}</span></div>
+          <div>目标节点数：<span class="wb-readonly__value">{{.TargetCount}}</span></div>
+          <div>资产 ID：<span class="wb-readonly__value wb-mono">{{.AssetIDSummary}}</span></div>
+        </div>
+        <div class="wb-dialog__warn">{{.Summary}}</div>
+        <form id="batch-confirm-form" method="post" action="{{.FormAction}}"
+              hx-post="{{.FormAction}}" hx-target="{{.ResultTarget}}" hx-swap="outerHTML" data-wb-busy-region>
+          <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+          <input type="hidden" name="confirm" value="1">
+          {{if eq .Op "create"}}
+          <input type="hidden" name="action" value="{{.Action}}">
+          <input type="hidden" name="asset_ids" value="{{.AssetIDsRaw}}">
+          <input type="hidden" name="note" value="{{.Note}}">
+          {{end}}
+          <div class="wb-dialog__actions">
+            <button type="button" class="wb-btn" data-wb-dialog-close data-wb-autofocus>取消</button>
+            <button type="submit" class="wb-btn wb-btn--danger" data-wb-submit>
+              <span data-wb-label>确认执行</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>

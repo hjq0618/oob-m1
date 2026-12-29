@@ -1,0 +1,25 @@
+<!-- C-RF-Thermal（M3 温度 / 健康）｜唯一根 id="redfish-thermal"
+     电源态 / 健康徽标 + 温度表；Status 色映射：ok 绿 / warn 黄 / crit 红 / na 灰。
+     所有 BMC 返回字符串由模板变量渲染，html/template 自动转义，绝不用 innerHTML 注入。 -->
+<div id="redfish-thermal" class="wb-redfish-region">
+  <div class="wb-redfish-summary">
+    <span class="wb-badge wb-badge--info">电源态：<span class="wb-mono">{{.Result.PowerState}}</span></span>
+    <span class="wb-badge wb-badge--info">健康：<span class="wb-mono">{{.Result.Health}}</span></span>
+  </div>
+  <table class="wb-table">
+    <thead>
+      <tr><th>传感器</th><th>温度（°C）</th><th>状态</th></tr>
+    </thead>
+    <tbody>
+      {{range .Result.Temperatures}}
+      <tr>
+        <td>{{.Name}}</td>
+        <td class="wb-mono">{{.ReadingCelsius}}</td>
+        <td><span class="wb-status wb-status-{{if eq .Status "ok"}}ok{{else if eq .Status "warn"}}warn{{else if eq .Status "crit"}}crit{{else}}na{{end}}">{{.Status}}</span></td>
+      </tr>
+      {{else}}
+      <tr><td colspan="3" class="wb-empty">暂无温度数据</td></tr>
+      {{end}}
+    </tbody>
+  </table>
+</div>

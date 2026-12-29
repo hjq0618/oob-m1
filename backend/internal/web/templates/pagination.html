@@ -1,0 +1,16 @@
+<!-- C-08 Pagination（UI §8.1 / §6.4）｜唯一根 id="pagination"，由 #asset-table 片段内联携带
+     翻页/排序一律 hx-get E-05 + hx-target="#asset-table" + hx-swap="innerHTML" + hx-push-url="true"；
+     hx-include="#asset-filter" 保留全部筛选条件，page 由 hx-vals 指定（筛选表单不含 page 字段，避免同名冲突）。
+     首/末页禁用上/下一页；无结果时整个分页隐藏（由 asset_table 控制）。
+     每页条数 select 位于筛选栏 #asset-filter（name="size"，默认 20），此处不重复维护状态。 -->
+<div id="pagination" class="wb-pagination">
+  <span>第 {{.From}}–{{.To}} 条，共 {{.Total}} 条</span>
+  <div class="wb-pagination__pages">
+    <button type="button" class="wb-btn wb-btn--sm" hx-get="/ui/assets/table" hx-target="#asset-table" hx-swap="innerHTML" hx-push-url="true" hx-include="#asset-filter" hx-vals='{"page": {{.PrevPage}}}'{{if le .Page 1}} disabled{{end}}>上一页</button>
+    <span class="wb-pagination__current wb-mono">{{.Page}} / {{.PageCount}}</span>
+    <button type="button" class="wb-btn wb-btn--sm" hx-get="/ui/assets/table" hx-target="#asset-table" hx-swap="innerHTML" hx-push-url="true" hx-include="#asset-filter" hx-vals='{"page": {{.NextPage}}}'{{if ge .Page .PageCount}} disabled{{end}}>下一页</button>
+    <input id="page-jump" class="wb-input wb-input--sm" type="number" min="1" max="{{.PageCount}}" placeholder="页码" aria-label="跳转页码">
+    <button type="button" class="wb-btn wb-btn--sm" hx-get="/ui/assets/table" hx-target="#asset-table" hx-swap="innerHTML" hx-push-url="true" hx-include="#asset-filter" hx-vals='js:{"page": Math.max(1, Math.min({{.PageCount}}, parseInt(document.getElementById("page-jump").value || "1", 10) || 1))}'>跳转</button>
+  </div>
+  {{if .PageAdjusted}}<p class="wb-field__hint" role="status">请求页码已越界，已回到第 1 页（共 {{.PageCount}} 页）。</p>{{end}}
+</div>

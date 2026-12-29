@@ -1,0 +1,12 @@
+<!-- C-RF-Power（M3 电源动作结果）｜唯一根 id="redfish-power"
+     动作枚举 + 状态徽标（ok / fail，对齐 ipmi_result.html）+ 详情 + 当前电源态。
+     Detail 与 CurrentPowerState 均为 BMC 返回字符串，由模板变量自动转义渲染，绝不插值输入值。 -->
+<div id="redfish-power" class="wb-redfish-region" role="status">
+  {{if eq .Status "ok"}}
+  <span class="wb-badge wb-badge--success">电源操作成功（{{.Action}}）</span>
+  {{else}}
+  <span class="wb-badge wb-badge--danger">电源操作失败（{{.Action}}）</span>
+  {{end}}
+  <div class="wb-redfish-detail">{{.Detail}}</div>
+  <div class="wb-redfish-meta-line">当前电源态：<span class="wb-mono">{{.CurrentPowerState}}</span></div>
+</div>

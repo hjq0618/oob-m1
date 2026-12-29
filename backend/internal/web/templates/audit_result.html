@@ -1,0 +1,12 @@
+<!-- E-85 单条审计事件详情（根 id="audit-result"）｜剔除链字段，绝不回显任何内部字段名。 -->
+<div id="audit-result" class="wb-card">
+  <h2 class="wb-card__title">审计事件 #{{.ID}}</h2>
+  <p>时间：{{.OccurredAt}}</p>
+  <p>操作者：{{.ActorType}} / {{.ActorID}}</p>
+  <p>操作：{{.Op}}</p>
+  <p>目标：{{.TargetKind}}{{if ne .TargetID 0}} #{{.TargetID}}{{end}}</p>
+  <p>结果：{{.Result}}{{if ne .ErrorCode ""}}（{{.ErrorCode}}）{{end}}</p>
+  <p>请求 ID：{{.RequestID}}</p>
+  <p>耗时：{{.DurationMs}} ms</p>
+  <p>脱敏说明：{{.DetailMasked}}</p>
+</div>

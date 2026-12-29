@@ -1,0 +1,18 @@
+<!-- C-15 ProbeStatusBadge（UI §8.1 / B-06 / E-16）｜唯一根 id="probe-{{.AssetID}}"
+     三态：可达 / 不可达 / 未探测（冻结原文），颜色 + 文字 + 图标三重编码。
+     禁止使用「在线 / 离线 / 健康 / 正常 / 服务可用」等与 EX-29 冲突的词。
+     IPMI 资产附「仅供参考」说明（title），EX-29 常驻说明由 AppShell 承载。
+     仅手动触发；本片段不含定时器、不含任何自动重试。 -->
+{{if eq .Status "可达"}}
+<span id="probe-{{.AssetID}}" class="wb-badge wb-badge--success wb-probe" role="status"{{if .IsIPMI}} title="仅供参考"{{end}}>
+  <span class="wb-probe__icon" aria-hidden="true">&#10003;</span><span>可达</span>
+</span>
+{{else if eq .Status "不可达"}}
+<span id="probe-{{.AssetID}}" class="wb-badge wb-badge--danger wb-probe" role="status"{{if .IsIPMI}} title="仅供参考"{{end}}>
+  <span class="wb-probe__icon" aria-hidden="true">&#10007;</span><span>不可达</span>
+</span>
+{{else}}
+<span id="probe-{{.AssetID}}" class="wb-badge wb-badge--neutral wb-probe" role="status"{{if .IsIPMI}} title="仅供参考"{{end}}>
+  <span class="wb-probe__icon" aria-hidden="true">&#9675;</span><span>未探测</span>
+</span>
+{{end}}

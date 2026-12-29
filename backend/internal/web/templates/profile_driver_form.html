@@ -1,0 +1,51 @@
+<!-- 厂商驱动新增/修改表单（根 id="driver-form"）｜只收白名单字段，地址仅允许 https://。 -->
+<form id="driver-form" class="wb-form" hx-post="{{.FormAction}}" hx-target="#driver-list" hx-swap="outerHTML">
+  <input type="hidden" name="csrf_token" value="{{.Base.CSRFToken}}">
+  <h2 class="wb-form__section-title">{{if eq .Mode "edit"}}修改驱动链接{{else}}新增驱动链接{{end}}</h2>
+  {{if eq .Mode "edit"}}
+  <div class="wb-form__row">
+    <label class="wb-form__label">来源</label>
+    <span class="wb-muted">{{if eq .Link.Source "builtin"}}内置条目（可直接改；保存后仍算内置，恢复内置不会覆盖）{{else}}手工条目{{end}}</span>
+  </div>
+  {{end}}
+  <div class="wb-form__row">
+    <label class="wb-form__label">厂商 *</label>
+    <input class="wb-input" type="text" name="vendor" maxlength="64" required value="{{.Link.Vendor}}">
+  </div>
+  <div class="wb-form__row">
+    <label class="wb-form__label">类别 *</label>
+    <select class="wb-input" name="category" required>
+      <option value="mixed"{{if eq .Category "mixed"}} selected{{end}}>综合（网卡 / 存储）</option>
+      <option value="nic"{{if eq .Category "nic"}} selected{{end}}>网卡</option>
+      <option value="storage"{{if eq .Category "storage"}} selected{{end}}>存储 / HBA / RAID</option>
+    </select>
+  </div>
+  <div class="wb-form__row">
+    <label class="wb-form__label">产品系列</label>
+    <input class="wb-input" type="text" name="product" maxlength="128" value="{{.Link.Product}}">
+  </div>
+  <div class="wb-form__row">
+    <label class="wb-form__label">适用系统</label>
+    <input class="wb-input" type="text" name="os_scope" maxlength="128" placeholder="如 Windows / Linux / VMware" value="{{.Link.OSScope}}">
+  </div>
+  <div class="wb-form__row">
+    <label class="wb-form__label">版本说明</label>
+    <input class="wb-input" type="text" name="version_note" maxlength="128" placeholder="如 以官网当前发布为准" value="{{.Link.VersionNote}}">
+  </div>
+  <div class="wb-form__row">
+    <label class="wb-form__label">下载入口（https）*</label>
+    <input class="wb-input" type="url" name="url" maxlength="512" required placeholder="https://..." value="{{.Link.URL}}">
+  </div>
+  <div class="wb-form__row">
+    <label class="wb-form__label">文档入口（https，可选）</label>
+    <input class="wb-input" type="url" name="doc_url" maxlength="512" placeholder="https://..." value="{{.Link.DocURL}}">
+  </div>
+  <div class="wb-form__row">
+    <label class="wb-form__label">备注</label>
+    <textarea class="wb-input" name="note" maxlength="300" rows="2">{{.Link.Note}}</textarea>
+  </div>
+  <div class="wb-toolbar">
+    <button type="submit" class="wb-btn wb-btn--primary">保存</button>
+    <button type="button" class="wb-btn" data-wb-clear-slot="form-slot">取消</button>
+  </div>
+</form>

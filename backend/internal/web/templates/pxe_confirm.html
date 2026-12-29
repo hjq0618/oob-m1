@@ -1,0 +1,77 @@
+<!-- C-PXE-Confirm（M4 通用高危二次确认 E-51 / E-52 / E-63）｜唯一根 id="dialog-slot"
+     #dialog-slot 是 appshell 固定槽位（位于 #main 之外），本片段只填充其内容，不新增全局挂载点。
+     Action 系统枚举：enable / disable / boot-once，据此映射确认 POST 路径与 hx-target 目标区域。
+     标题 / 摘要一律系统固定文案，不插值任何用户输入；E-51 暴露面警示硬编码常驻。
+     standalone 冲突警示：后端在 Fields 中带 Name="dhcp_mode" Value="standalone" 时条件渲染。
+     确认 POST 必带 confirm=1、csrf_token 与 Fields 透传隐藏字段（绝不承载凭据）。
+     由后端 HX-Reswap: outerHTML 整体替换，模板侧不写 hx-swap，避免同 id 嵌套重复。 -->
+<div id="dialog-slot" class="wb-dialog-slot">
+  {{$post := "/pxe/service/enable"}}
+  {{$target := "#pxe-service"}}
+  {{if eq .Action "disable"}}
+    {{$post = "/pxe/service/disable"}}
+    {{$target = "#pxe-service"}}
+  {{else if eq .Action "boot-once"}}
+    {{$post = printf "/assets/%d/pxe/boot-once" .AssetID}}
+    {{$target = "#pxe-tasks"}}
+  {{else if eq .Action "optin-on"}}
+    {{$post = "/pxe/service/optin"}}
+    {{$target = "#pxe-service"}}
+  {{else if eq .Action "optin-off"}}
+    {{$post = "/pxe/service/optin"}}
+    {{$target = "#pxe-service"}}
+  {{else if eq .Action "task-settle"}}
+    {{$post = "/pxe/tasks/cancel"}}
+    {{$target = "#pxe-tasks"}}
+  {{else if eq .Action "release"}}
+    {{$post = "/pxe/admission/release"}}
+    {{$target = "#pxe-service"}}
+  {{end}}
+  <div class="wb-dialog-overlay" data-wb-dialog-close>
+    <div class="wb-dialog" role="dialog" aria-modal="true" aria-labelledby="pxe-confirm-title">
+      <h2 class="wb-dialog__title" id="pxe-confirm-title"><span aria-hidden="true">&#9888;</span> {{if .Title}}{{.Title}}{{else}}请确认高危操作{{end}}</h2>
+      <div class="wb-dialog__body">
+        <div class="wb-dialog__target">
+          <div>动作：<span class="wb-mono">{{.Action}}</span></div>
+          {{if .Summary}}<div class="wb-pxe-confirm__summary">{{.Summary}}</div>{{end}}
+        </div>
+        <div class="wb-dialog__warn">
+          {{if eq .Action "enable"}}
+            启用装机服务将对外开启 DHCP / TFTP / HTTP 监听，并向内网提供 PXE 引导服务，可能影响现有网络。请确认监听地址、端口与 DHCP 模式后再执行。
+            {{range .Fields}}{{if eq .Name "dhcp_mode"}}{{if eq .Value "standalone"}}
+              <div class="wb-pxe-confirm__extra">当前为 standalone（完整分配 IP）模式，可能与现网 DHCP 服务冲突并导致网络故障，请务必确认网络环境。</div>
+            {{end}}{{end}}{{end}}
+          {{else if eq .Action "disable"}}
+            停用将关闭全部 PXE 监听，并终止仍在推进的任务（删除各台本次装机的引导产物、归还地址）；但 ③ 装机计划与 ④ 启动目标机保留，② 准入清单条目也全部保留 —— 重新启用后可接着装。清空 ③④ 只发生在关闭工具（退出程序）时。若只想临时停监听、连任务也不终止，请改用「关闭启用总闸」。
+          {{else if eq .Action "boot-once"}}
+            该操作将改变目标服务器下次启动行为（一次性，不改持久启动顺序）。请确认目标资产的协议、凭据状态与 BMC 状态可用。
+          {{else if eq .Action "optin-on"}}
+            开启启用总闸将允许装机服务监听 DHCP / TFTP / HTTP 等高危端口，请确认网络暴露面后再执行。
+          {{else if eq .Action "optin-off"}}
+            关闭启用总闸会立即停止 DHCP / TFTP / HTTP 监听，进行中的引导任务将中断。准入、③④ 计划与任务状态全部保留，重新开启总闸并启用服务后会继续上次的目标；要停监听并终止任务用「停用装机服务」，要清空 ③④ 计划只能关闭工具（退出程序）。
+          {{else if eq .Action "task-settle"}}
+            将把该任务标记为「已取消」，并删除这台机器本次装机的引导产物（专用引导链、菜单、应答文件）、归还它占用的地址；准入清单里这一条保留（要撤准入请到②准入清单删除）。如果它已经在安装中，本次安装不会被中止。
+          {{else if eq .Action "release"}}
+            将撤销这台目标机的准入：回收专用引导链、释放地址租约。目标机下次上电不会再被引导安装；如果它已经在安装中，本次安装不会被中止。停机需另行操作。
+          {{else}}
+            该操作为高危操作，请确认动作意图后再执行。
+          {{end}}
+        </div>
+        <form id="pxe-confirm-form" method="post" action="{{$post}}"
+              hx-post="{{$post}}" hx-target="{{$target}}" hx-trigger="submit" data-wb-busy-region>
+          <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+          <input type="hidden" name="confirm" value="1">
+          {{range .Fields}}<input type="hidden" name="{{.Name}}" value="{{.Value}}">{{end}}
+          {{if eq .Action "optin-on"}}<input type="hidden" name="on" value="1">{{end}}
+          {{if eq .Action "optin-off"}}<input type="hidden" name="on" value="0">{{end}}
+          <div class="wb-dialog__actions">
+            <button type="button" class="wb-btn" data-wb-dialog-close data-wb-autofocus>取消</button>
+            <button type="submit" class="wb-btn wb-btn--danger" data-wb-submit><span data-wb-label>确认执行</span></button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+

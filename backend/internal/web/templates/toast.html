@@ -1,0 +1,10 @@
+<!-- C-16 Toast / E-18（UI §8.1 / 契约 §4.4）｜唯一根 id="toast-stack"，OOB beforeend
+     统一反馈通道：服务端 HX-Trigger + OOB 片段；本片段只承载服务端渲染的 .Message，
+     绝不含输入值 / 口令 / 密文 / 密钥 / 堆栈 / 失败行字段值。
+     自动消失由 app.js 在 htmx:load / afterSwap / oobAfterSwap 中用一次性 setTimeout 处理，
+     片段内无内联脚本标签。 -->
+<div id="toast-stack" class="wb-toast-stack" hx-swap-oob="beforeend" aria-live="polite" aria-atomic="false">
+  <div class="wb-toast wb-toast--{{.Kind}}" role="status">
+    <span>{{.Message}}</span>
+  </div>
+</div>

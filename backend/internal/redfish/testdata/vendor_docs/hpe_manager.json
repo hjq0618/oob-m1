@@ -1,0 +1,15 @@
+{
+  "_source": "HPE iLO Redfish 文档与 iLO supplement：虚拟介质集合位于 /redfish/v1/Managers/{manager_instance}/VirtualMedia，实例 Id 形如 CD1/CD2，OEM 键为 Hpe。",
+  "_doc_kind": "manager",
+  "payload": {
+    "@odata.id": "/redfish/v1/Managers/1",
+    "@odata.type": "#Manager.v1_10_0.Manager",
+    "Id": "1",
+    "Name": "Manager",
+    "ManagerType": "BMC",
+    "FirmwareVersion": "iLO 5 v2.60",
+    "Manufacturer": "HPE",
+    "Model": "ProLiant DL380 Gen10",
+    "Oem": { "Hpe": { "Manager": { "ManagerType": "BMC" } } }
+  }
+}

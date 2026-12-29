@@ -1,0 +1,71 @@
+#!ipxe
+# OOB-M1 Debian preseed 引导菜单（随包生成，纯文本）。
+# 本菜单走 Debian Installer（d-i）+ preseed 通道：
+#   preseed : d-i 内核 + auto=true priority=critical + preseed/url=<答案文件>
+# 关键区别：d-i 不认 RHEL 的 inst.repo/inst.stage2，也不读 Ubuntu 的
+# autoinstall.yaml / casper url=；它只按 preseed/url 拉取答案文件，安装源
+# （Debian 的 dists/ + pool/）由 preseed 里的 mirror/http/* 指定。
+#
+# 网络：DHCP 模式下注入 ip=dhcp；静态模式下注入内核 ip= 形式参数，并由
+# preseed 里的 netcfg 静态项再次确认（避免网络没起来时拉不到答案文件）。
+#
+# 所有 / 、： 等字符只出现在已校验的组件里（substitute 之前由 ipxeSafe 与
+# validateCompositeValue 校验 BASE_URL / KERNEL / INITRD / ANSWER）。
+#
+# 进入安装项后固定 5 秒倒计时，可按 Ctrl-B 进 shell 排查。
+:start
+menu OOB-M1 Debian preseed: @@OS_TYPE@@ @@OS_VERSION@@  mac ${net0/mac}  target @@TARGET_IP@@
+item --gap -- ------------------------------------------------
+item local          Boot from local disk (default, safe)
+item linux_install  Install Debian @@OS_VERSION@@ (preseed) - ERASES TARGET DISK
+item shell          iPXE shell
+# --timeout 单位是 1/100 秒；3000 = 30 秒，默认停在本机硬盘引导。
+choose --default local --timeout 3000 selected || goto local
+goto ${selected}
+
+:local
+# UEFI: sanboot only drives BIOS INT13 - hand back to firmware boot order.
+iseq ${platform} efi || goto local_bios
+exit
+:local_bios
+sanboot --drive 0x80 || exit
+
+:linux_install
+@@INSTALL_SOURCE_NOTE@@
+echo Starting in 5s - Ctrl-B for shell, power off to abort
+sleep 5
+# d-i 的自动安装开关是 auto=true priority=critical；答案文件走 preseed/url。
+# 内核参数必须直接挂在 kernel 行：实测 iPXE 的 imgargs 不会把 preseed/url
+# 交给 Linux 内核，安装器因此停在“Detect and mount installation media”。
+# UEFI 分支额外带 initrd=initrd.img：iPXE 的 EFI Linux loader 不会通过
+# boot_params 传递 initrd 名，内核需要从命令行拿到它，否则会 panic。
+# 两分支都带 locale=@@LOCALE@@，但该占位符恒为 en_US.UTF-8（决策 D，缺陷 B7-d）：
+# 本次引导用的 netboot initrd 只带 en 语言数据，localechooser 会校验
+# debian-installer/locale，非 en 值查不到支持语言就整条丢弃并弹「Select a
+# language」等人工选择（BIOS 文本前端必现）。实测把模板 locale 抄进 kernel 行
+# 并补 initrd=initrd.img 均无效（syslog 仍 unsupported），故引导层固定 en
+# 保证零交互，目标系统语言由 preseed 写入 /etc/default/locale，两者解耦。
+iseq ${platform} efi || goto bios_kernel
+kernel @@BASE_URL@@@@KERNEL@@ @@IMGARGS_NET@@ auto=true priority=critical preseed/url=@@BASE_URL@@@@ANSWER@@ console=tty0 locale=@@LOCALE@@ initrd=initrd.img
+initrd @@BASE_URL@@@@INITRD@@
+goto boot_now
+
+:bios_kernel
+kernel @@BASE_URL@@@@KERNEL@@ @@IMGARGS_NET@@ auto=true priority=critical preseed/url=@@BASE_URL@@@@ANSWER@@ console=tty0 locale=@@LOCALE@@ initrd=initrd.img
+initrd @@BASE_URL@@@@INITRD@@
+
+:boot_now
+boot || goto failed
+goto done
+
+:shell
+shell
+goto start
+
+:failed
+echo Boot failed: check install media and OOB-M1 service status.
+prompt Press any key to return to the menu... || goto start
+goto start
+
+:done
+exit

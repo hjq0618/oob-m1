@@ -1,0 +1,29 @@
+# 运行时数据与凭据（不入库）
+*.db
+*.db-wal
+*.db-shm
+*.key
+admin-password.txt
+*.log
+*.out.log*
+
+# 运行期资产：介质与 GPL 二进制由部署时落盘，不入库
+pxe-assets/
+data/
+dist/data/
+
+# 测试取证与临时目录
+_qa*/
+_qa*
+
+# 构建/备份残留
+*.exe~
+*.bak
+*.bak-*
+*.prev*
+.build-backup/
+/oob-m1.exe
+
+# dist：仅 windows/amd64 交付产物入库；其余交叉编译产物长期过期，不入库
+/dist/oob-m1-linux-*
+/dist/oob-m1-windows-arm64.exe

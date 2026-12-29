@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<!-- C-19 StartupErrorPage（唯一真源：project/frontend/templates/startup_error.html）
+     语义定位（03_m1_architecture.md §11.5 + 主理人任务书）：
+       * 运行期致命错误（服务已监听后 Recovery 捕获 panic / 模板渲染失败 / 未预期 500）
+         → 返回 500 + 本页（脱敏），是本模板的主用途；
+       * 致命启动失败（主密钥缺失/不匹配、DB 打不开、embed 自检失败）
+         → 进程 os.Exit(非 0)、不监听端口、不产生任何 HTTP 页面；stdout 输出结构化错误；
+       * 本页仅作为文案与结构来源，后端在 internal/web/startup_error.go 中以 Go const 硬编码同样内容，
+         不依赖 embed.FS，确保静态资源不可用时仍可渲染。
+     硬约束：内联最小 CSS；零外部引用（不引用 /static/*、htmx、app.js、字体、CDN）；不执行 JS；
+             不含密钥 / 口令 / 密文 / 堆栈 / 数据库路径 / 任何输入值；不提供「跳过加密继续」入口。
+     文案：UI §4.3 必备元素；排查指引槽位 TXT.ERR_STARTUP_KEY [待核对 EX-xx / T-xx]。 -->
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>服务未能启动</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 48px 24px; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", Arial, sans-serif; font-size: 14px; line-height: 1.7; color: #1f2328; background: #f7f8fa; }
+  main { max-width: 640px; margin: 0 auto; background: #ffffff; border: 1px solid #ffcecb; border-top: 3px solid #cf222e; border-radius: 10px; padding: 32px; }
+  h1 { margin: 0 0 16px; font-size: 22px; color: #a40e26; }
+  .category { margin: 0 0 16px; padding: 12px 16px; background: #ffebe9; border-radius: 6px; color: #a40e26; font-weight: 600; }
+  .guidance { margin: 0 0 16px; }
+  .guarantee { margin: 0; color: #57606a; font-size: 13px; }
+  ul { margin: 8px 0 0; padding-left: 20px; }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<main role="main">
+  <h1>服务未能启动</h1>
+  <p class="category">凭据主密钥未就绪</p>
+  <p class="guidance">请检查环境变量或本机密钥链配置后重新启动。</p>
+  <p class="guarantee">为保护凭据安全，服务不会在无密钥状态下运行。</p>
+</main>
+</body>
+</html>

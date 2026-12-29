@@ -1,0 +1,40 @@
+#cloud-config
+# M4 自研 autoinstall 应答模板（Ubuntu 22.04+ Subiquity）。
+# 自有许可证纯文本。所有敏感值一律占位符，本工具绝不内嵌真实口令/密钥/域凭据。
+
+autoinstall:
+  version: 1
+  locale: en_US.UTF-8
+  keyboard:
+    layout: us
+  network:
+    version: 2
+    ethernets:
+      all-eth:
+        match:
+          name: "e*"
+        addresses:
+          - @@TARGET_IP@@/24
+        gateway4: @@GATEWAY@@
+        nameservers:
+          addresses:
+            - @@GATEWAY@@
+  identity:
+    hostname: @@HOSTNAME@@
+    # 口令占位符：请客户自备，本工具不提供真实口令。
+    password: "@@ROOT_PASSWORD@@"
+    username: oobadmin
+  storage:
+    layout:
+      name: lvm
+  ssh:
+    install-server: true
+    allow-pw: false
+  packages:
+    - openssh-server
+  user-data:
+    disable_root: false
+  late-commands:
+    - echo "OOB-M4 autoinstall handoff" > /target/var/log/oob-m4-handoff
+
+# 引导阶段完成后移交 OS；OS 内部安装进度本工具不可观测、不展示、不承诺。

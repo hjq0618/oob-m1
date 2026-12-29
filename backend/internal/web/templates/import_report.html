@@ -1,0 +1,29 @@
+<!-- C-14 CsvImportReport（UI §8.1 / E-14 / B-04）｜唯一根 id="import-report"
+     成功 / 部分成功 / 整体失败一律返回本片段（200 + HX-Retarget: #import-report）。
+     汇总固定四项：总行 / 成功 / 跳过 / 失败。
+     明细表：行号 + 出错列名 + 出错列原值 + 原因编码 + 原因说明。
+     回显仅限校验失败的那一列；password 等凭据列原值以 *** 脱敏，不渲染口令 / 密文 / 密钥 / 堆栈。 -->
+<div id="import-report" class="wb-card">
+  <h3 class="wb-form__section-title">导入结果</h3>
+  {{if .Summary}}<p class="wb-field__hint">{{.Summary}}</p>{{end}}
+  <div class="wb-import-summary">
+    <div class="wb-import-summary__item"><span>总行</span><span class="wb-import-summary__num">{{.Total}}</span></div>
+    <div class="wb-import-summary__item"><span>成功</span><span class="wb-import-summary__num">{{.Succeeded}}</span></div>
+    <div class="wb-import-summary__item"><span>跳过</span><span class="wb-import-summary__num">{{.Skipped}}</span></div>
+    <div class="wb-import-summary__item"><span>失败</span><span class="wb-import-summary__num">{{.Failed}}</span></div>
+  </div>
+
+  {{if .Issues}}
+  <table class="wb-import-issues">
+    <thead><tr><th>行号</th><th>列名</th><th>原值</th><th>原因编码</th><th>原因说明</th></tr></thead>
+    <tbody>
+      {{range .Issues}}<tr><td class="wb-mono">{{.Line}}</td><td class="wb-mono">{{if .Field}}{{.Field}}{{else}}—{{end}}</td><td class="wb-mono">{{if .RawValue}}{{.RawValue}}{{else}}—{{end}}</td><td class="wb-mono">{{.ReasonCode}}</td><td>{{.ReasonText}}</td></tr>{{end}}
+    </tbody>
+  </table>
+  {{end}}
+
+  <div class="wb-form__actions">
+    <button type="button" class="wb-btn" hx-get="/assets" hx-target="#main" hx-swap="innerHTML" hx-push-url="true">返回资产列表</button>
+    <button type="button" class="wb-btn" hx-get="/import" hx-target="#main" hx-swap="innerHTML" hx-push-url="true">再次导入</button>
+  </div>
+</div>

@@ -1,0 +1,281 @@
+<!-- C-PXE-Console（M4 E-50 GET /pxe）｜唯一根 id="pxe-console"
+     结构：状态条 → ① 观测 → ② 准入清单 → ③ 装机计划 → ④ 启动目标机 → ⑤ 任务与进度。
+     本页不含服务启停 / 总闸开关 / 数据面配置，那些统一在「装机服务」页（/pxe-service）。
+     各区容器 id 与结果片段根 id 同名，由后端统一以 HX-Reswap: outerHTML 整体替换；模板侧一律不写 hx-swap。
+     写操作：② 增 / 改 / 删 / 批量登记 / 加入计划，③ 移除 / 清空 / 备料，④ 启动项 / 上电 / 手动标记。
+     所有写按钮都带 csrf_token 隐藏域，前端经 pxe_admission.js 以同源 fetch 提交，
+     成功整页刷新；高危动作（删除、批量删除、清空计划、重新下发）先在 #dialog-slot 出确认面板。
+     弹层（新增 / 修改 / 批量登记 / 加入计划）也由 pxe_admission.js 渲染进 #dialog-slot，模板不预置。
+     文件名 / 脚本正文 / 用户输入 / BMC 原文一律经模板变量自动转义；无内联脚本、无自有循环定时器。 -->
+<div id="pxe-console" class="wb-pxe-console">
+  <div class="wb-pxe-head">
+    <h2 class="wb-pxe-title">iPXE 一键装机</h2>
+    {{if or .ResourceCount .TaskCount}}<span class="wb-pxe-overview">资源 {{.ResourceCount}} 项 · 任务 {{.TaskCount}} 项</span>{{end}}
+  </div>
+
+  <!-- 状态条：只读展示服务状态 / 总闸 / DHCP 模式 / 监听地址；开关与配置去「装机服务」页 -->
+  <div id="pxe-status-banner" class="wb-pxe-summary wb-pxe-banner">
+    <span>状态：<span class="wb-badge {{if eq .Service.Status "运行中"}}wb-badge--success{{else if eq .Service.Status "启动失败"}}wb-badge--danger{{else}}wb-badge--neutral{{end}}">{{if .Service.Status}}{{.Service.Status}}{{else}}已停用{{end}}</span></span>
+    <span>总闸：<span class="wb-badge {{if .OptInEnabled}}wb-badge--success{{else}}wb-badge--neutral{{end}}">{{if .OptInEnabled}}已开启{{else}}未开启{{end}}</span></span>
+    <span>DHCP 模式：<span class="wb-mono">{{if .DHCPMode}}{{.DHCPMode}}{{else}}off{{end}}</span></span>
+    <span>监听：<span class="wb-mono">{{if .Bind}}{{.Bind}}{{else}}未配置{{end}}</span></span>
+    <a class="wb-btn wb-btn--sm" href="/pxe-service" hx-get="/pxe-service" hx-target="#main" hx-swap="innerHTML" hx-push-url="true">去装机服务</a>
+  </div>
+
+  <div class="wb-notice wb-pxe-notice" role="note">
+    <span class="wb-notice__icon" aria-hidden="true">&#9432;</span>
+    <span>{{if .ProgressBoundaryHint}}{{.ProgressBoundaryHint}}{{else}}装机任务仅反映服务端可观测的引导阶段，不承诺、不展示操作系统内部安装进度百分比。{{end}}</span>
+  </div>
+
+  <div id="pxe-status" class="wb-pxe-region wb-pxe-summary">
+    {{if .ExposedHint}}
+    <div class="wb-notice wb-notice--error" role="alert">{{.ExposedHint}}：当前实例没有启用数据面，① 观测、② 准入 与 ③ 计划都只读展示，写操作已置灰。</div>
+    {{end}}
+    <div>{{if .LoaderReady}}引导器已就位{{else}}缺少引导器：随包 gpl-assets/ 未就位，请到「装机模板 → 资源清单」手动导入对应架构的二进制{{end}}</div>
+    <div>{{if .KernelReady}}内核/initrd 已就位{{else}}尚未导入 ISO 或提取内核{{end}}</div>
+  </div>
+
+  <!-- ① 观测：只记录、只分两态（未登记可勾选 / 已登记只读）。
+       勾选后「导入到准入清单」只预填 ② 的粘贴区并打开弹层，不写库、不占池。 -->
+  <section class="wb-pxe-section">
+    <h3 class="wb-pxe-section__title">① 观测 · 监听到的 DHCP 请求（仅本次运行内 {{.ObservedCount}} 条，重启清空）</h3>
+    <div id="pxe-observed" class="wb-pxe-region">
+      <div class="wb-table-wrap">
+        <table class="wb-table">
+          <thead>
+            <tr>
+              <th>选</th>
+              <th>MAC</th>
+              <th>首见</th>
+              <th>最近</th>
+              <th>次数</th>
+              <th>请求的 bootfile</th>
+              <th>状态</th>
+            </tr>
+          </thead>
+          <tbody id="pxe-observed-body"></tbody>
+        </table>
+      </div>
+      <p id="pxe-observed-empty" class="wb-pxe-hint">本次尚未监听到 DHCP 请求。监听模式下请先上电一台目标机。</p>
+      <div class="wb-toolbar">
+        <button type="button" class="wb-btn" id="pxe-observed-select-all">全选未登记</button>
+        <button type="button" class="wb-btn wb-btn--primary" id="pxe-observed-import" disabled>↓ 导入到准入清单</button>
+        <button type="button" class="wb-btn" id="pxe-observed-refresh">刷新</button>
+      </div>
+      <p class="wb-pxe-hint">说明：这里只观测，不写库；只有<strong>未登记</strong>的行可勾选。导入只是把勾选的 MAC 预填进 ② 的粘贴区并打开批量登记弹层，确认后才登记。</p>
+    </div>
+  </section>
+
+  <!-- ② 准入清单：只登记身份（MAC / 期望 IP / 主机名 / 资产 ID），不生成产物、不碰 BMC。
+       装什么、怎么启动分别在 ③、④；「加入装机计划」只写 plan_id。 -->
+  <section class="wb-pxe-section">
+    <h3 class="wb-pxe-section__title">② 准入清单</h3>
+    <div id="pxe-admission" class="wb-pxe-region">
+      <p class="wb-pxe-hint">
+        已登记 <span class="wb-mono">{{.Admission.Used}}</span> / {{.Admission.Limit}}
+        {{if .Admission.PoolHint}}· standalone 池可用 <span class="wb-mono">{{.Admission.PoolFree}}</span>（{{.Admission.PoolHint}}）{{end}}
+      </p>
+      <div class="wb-toolbar">
+        <button type="button" class="wb-btn wb-btn--primary" data-wb-adj-add {{if .Admission.Disabled}}disabled{{end}}>+ 新增一台</button>
+        <button type="button" class="wb-btn" data-wb-adj-bulk {{if .Admission.Disabled}}disabled{{end}}>批量登记</button>
+        <button type="button" class="wb-btn" data-wb-adj-bulk data-wb-adj-bulk-file {{if .Admission.Disabled}}disabled{{end}}>导入表格 xlsx/csv</button>
+        <form class="wb-pxe-inline" id="pxe-admission-bulkdelete" data-wb-adjbulk>
+          <input type="hidden" name="csrf_token" value="{{.Admission.CSRFToken}}">
+          <button type="submit" class="wb-btn wb-btn--danger" {{if .Admission.Disabled}}disabled{{end}}>批量删除</button>
+        </form>
+        <button type="button" class="wb-btn wb-btn--primary" data-wb-adj-join {{if .Admission.Disabled}}disabled{{end}}>加入装机计划</button>
+        <input class="wb-input wb-input--search" type="search" id="pxe-adm-search" placeholder="搜索 MAC / 主机名 / 资产ID">
+      </div>
+
+      <div class="wb-table-wrap">
+        <table class="wb-table" id="pxe-adm-table">
+          <thead>
+            <tr>
+              <th>选</th><th>MAC</th><th>目标机 IP</th><th>主机名</th><th>资产 ID</th>
+              <th>计划</th><th>状态</th><th>操作</th>
+            </tr>
+          </thead>
+          <tbody>
+            {{range $.Admission.Rows}}{{$row := .}}
+            <tr data-adm-row data-mac="{{.MACHex}}" data-search="{{.MAC}} {{.Hostname}} {{.AssetID}}">
+              <td><input type="checkbox" data-wb-adjpick value="{{.MACHex}}" {{if .Locked}}disabled{{end}}></td>
+              <td><code>{{.MAC}}</code></td>
+              <td>{{if .IP}}{{.IP}}{{else}}<span class="wb-pxe-hint">留空=自动分配</span>{{end}}</td>
+              <td>{{if .Hostname}}{{.Hostname}}{{else}}—{{end}}</td>
+              <td>{{if .AssetID}}{{.AssetID}}{{else}}—{{end}}</td>
+              <td>{{if .Joined}}<span class="wb-badge wb-badge--success">✔ 已加入</span>{{else}}<span class="wb-badge wb-badge--neutral">未加入</span>{{end}}</td>
+              <td>{{if .Locked}}已锁定（有任务在跑）{{else if .Consumed}}已消费（装过一次）{{else}}待装机{{end}}</td>
+              <td>
+                <button type="button" class="wb-btn wb-btn--sm" data-wb-adj-edit
+                  data-mac="{{.MACHex}}" data-ip="{{.IP}}" data-hostname="{{.Hostname}}"
+                  data-asset="{{.AssetID}}" {{if .Locked}}disabled{{end}}>修改</button>
+                <form class="wb-pxe-inline" data-wb-adjform data-wb-adjaction="/pxe/admission/delete">
+                  <input type="hidden" name="csrf_token" value="{{$.Admission.CSRFToken}}">
+                  <input type="hidden" name="mac" value="{{.MACHex}}">
+                  <button type="submit" class="wb-btn wb-btn--sm wb-btn--danger" {{if $.Admission.Disabled}}disabled{{end}}>删除</button>
+                </form>
+              </td>
+            </tr>
+            {{end}}
+              {{if not $.Admission.Rows}}
+              <tr><td colspan="8" class="wb-empty">准入清单为空：先登记一台目标机的 MAC，再开机才会被本机引导安装。</td></tr>
+              {{end}}
+          </tbody>
+        </table>
+      </div>
+      <p class="wb-pxe-hint">
+        说明：只登记身份；装什么在③、怎么启动在④；已下发装机的行锁定（不可改、不可删）。
+        standalone 留空即从池分配固定地址，释放即归还；proxy 下 IP 仅记录。
+        删除会连带清该台产物、归还地址、终止该台任务。
+      </p>
+    </div>
+  </section>
+
+  <!-- ③ 装机计划：待装 = ② 里已加入（plan_id>0）且未锁定的机器。
+       方案下拉在这里选（写回该台 plan_id）；「开始装机」= 只备料建任务，不碰 BMC。 -->
+  <section class="wb-pxe-section">
+    <h3 class="wb-pxe-section__title">③ 装机计划</h3>
+    <div id="pxe-plan" class="wb-pxe-region">
+      <p class="wb-pxe-hint">待装 <span class="wb-mono">{{.Plan.Pending}}</span> 台（来自 ② 已加入装机计划的行）{{if .Plan.Ready}}· 可备料 {{.Plan.Ready}} 台{{end}}</p>
+      <div class="wb-toolbar">
+        <form class="wb-pxe-inline" data-wb-unplan>
+          <input type="hidden" name="csrf_token" value="{{.Admission.CSRFToken}}">
+          <button type="submit" class="wb-btn" {{if .Plan.Disabled}}disabled{{end}}>移除选中</button>
+        </form>
+        <form class="wb-pxe-inline" data-wb-unplan data-wb-unplan-all="1">
+          <input type="hidden" name="csrf_token" value="{{.Admission.CSRFToken}}">
+          <button type="submit" class="wb-btn" {{if .Plan.Disabled}}disabled{{end}}>清空计划</button>
+        </form>
+        <button type="button" class="wb-btn" id="pxe-plan-preflight">预检所选</button>
+        <form class="wb-pxe-inline" data-wb-adjprepare data-wb-adjmac-all="1">
+          <input type="hidden" name="csrf_token" value="{{.Admission.CSRFToken}}">
+          <button type="submit" class="wb-btn wb-btn--primary" {{if or .Plan.Disabled (eq .Plan.Ready 0)}}disabled{{end}}>开始装机（仅服务端备料）</button>
+        </form>
+      </div>
+      <div class="wb-table-wrap">
+        <table class="wb-table">
+          <thead>
+            <tr><th>选</th><th>MAC</th><th>主机名</th><th>目标机 IP</th><th>方案（一键装机方案）</th><th>预检</th><th>状态</th><th>操作</th></tr>
+          </thead>
+          <tbody>
+            {{range $.Plan.Rows}}{{$row := .}}
+            <tr data-plan-row>
+              <td><input type="checkbox" data-wb-planpick value="{{.MACHex}}" {{if .Locked}}disabled{{end}}></td>
+              <td><code>{{.MAC}}</code></td>
+              <td>{{if .Hostname}}{{.Hostname}}{{else}}—{{end}}</td>
+              <td>{{if .IP}}{{.IP}}{{else}}—{{end}}</td>
+              <td>
+                <select class="wb-input" name="plan_id" data-wb-adjplan data-wb-mac="{{.MACHex}}" {{if .Locked}}disabled{{end}}>
+                  <option value="">未选方案</option>
+                  {{range $.Admission.Plans}}
+                  <option value="{{.ID}}"{{if eq .ID $row.PlanID}} selected{{end}}>{{.Name}}</option>
+                  {{end}}
+                </select>
+              </td>
+              <td data-plan-preflight>{{.Preflight}}</td>
+              <td>{{.State}}</td>
+              <td>
+                {{if .CanPrepare}}
+                <form class="wb-pxe-inline" data-wb-adjprepare>
+                  <input type="hidden" name="csrf_token" value="{{$.Admission.CSRFToken}}">
+                  <input type="hidden" name="mac" value="{{.MACHex}}">
+                  <button type="submit" class="wb-btn wb-btn--sm">备料并建任务</button>
+                </form>
+                {{else}}—{{end}}
+              </td>
+            </tr>
+            {{end}}
+              {{if not $.Plan.Rows}}
+              <tr><td colspan="8" class="wb-empty">还没有进入计划的机器：先在 ② 勾选目标机并「加入装机计划」。</td></tr>
+              {{end}}
+          </tbody>
+        </table>
+      </div>
+      <p class="wb-pxe-hint">
+        说明：生成每台的菜单 / 应答（写入各自地址）、建任务（待认领）；不碰 BMC、不上电。
+        已终止过任务的机器可直接重新加入，产物会重新生成。
+        {{if not .Admission.Plans}}方案列表为空 → <a href="/pxe-config" hx-get="/pxe-config" hx-target="#main" hx-swap="innerHTML" hx-push-url="true">去装机模板创建一键装机方案</a>{{end}}
+      </p>
+    </div>
+  </section>
+
+  <!-- ④ 启动目标机：整条链里唯一碰 BMC 的地方。
+       判据是「本次请求」的结果：已响应 / 未响应 / 手动（无 BMC 时只说手动，不放电）。 -->
+  <section class="wb-pxe-section">
+    <h3 class="wb-pxe-section__title">④ 启动目标机</h3>
+    <div id="pxe-boot" class="wb-pxe-region">
+      <p class="wb-pxe-hint">本批 <span class="wb-mono">{{len .Boot.Rows}}</span> 台（③ 备料后带入）</p>
+      <div class="wb-toolbar">
+        <label class="wb-field__label" for="pxe-boot-mode">默认方式</label>
+        <select class="wb-input" id="pxe-boot-mode">
+          <option value="auto" selected>自动(BMC)</option>
+          <option value="manual">手动</option>
+        </select>
+        <button type="button" class="wb-btn" id="pxe-boot-all-manual">全部改手动</button>
+      </div>
+      <div class="wb-table-wrap">
+        <table class="wb-table">
+          <thead>
+            <tr><th>选</th><th>MAC</th><th>主机名</th><th>方案</th><th>BMC</th><th>方式</th><th>启动项</th><th>上电</th><th>响应状态</th></tr>
+          </thead>
+          <tbody>
+            {{range $.Boot.Rows}}{{$row := .}}
+            <tr data-boot-row>
+              <td><input type="checkbox" data-wb-bootpick value="{{.MACHex}}"></td>
+              <td><code>{{.MAC}}</code></td>
+              <td>{{if .Hostname}}{{.Hostname}}{{else}}—{{end}}</td>
+              <td>{{if .PlanName}}{{.PlanName}}{{else}}—{{end}}</td>
+              <td>{{if .HasBMC}}✅{{else}}❌{{end}}</td>
+              <td data-boot-mode-cell>{{.ModeText}}</td>
+              <td>
+                {{if .ProbeBoot}}{{.ProbeBoot}} <span class="wb-pxe-hint">{{.ProbeAt}}</span>
+                {{else}}<span class="wb-pxe-deriv" title="派生值：点「刷新真实状态」读 BMC">{{.BootItem}}（派生）</span>{{end}}
+              </td>
+              <td data-boot-power>
+                {{if .ProbePower}}{{.ProbePower}}
+                {{else}}<span class="wb-pxe-deriv" title="派生值：点「刷新真实状态」读 BMC">{{.PowerText}}（派生）</span>{{end}}
+              </td>
+              <td class="{{if eq .StatusClass "ok"}}wb-pxe-ok{{else if eq .StatusClass "warn"}}wb-pxe-warn{{end}}">{{.Status}}</td>
+            </tr>
+            {{end}}
+              {{if not $.Boot.Rows}}
+              <tr><td colspan="9" class="wb-empty">还没有目标机：先在 ② 登记、③ 备料，这里才会出现可下发启动项的机器。</td></tr>
+              {{end}}
+          </tbody>
+        </table>
+      </div>
+      <div class="wb-toolbar">
+        <form class="wb-pxe-inline" data-wb-bootop data-wb-bootop-kind="boot-item">
+          <input type="hidden" name="csrf_token" value="{{.Admission.CSRFToken}}">
+          <button type="submit" class="wb-btn" {{if .Boot.Disabled}}disabled{{end}}>设为下次 PXE 启动(BMC)</button>
+        </form>
+        <form class="wb-pxe-inline" data-wb-bootop data-wb-bootop-kind="on">
+          <input type="hidden" name="csrf_token" value="{{.Admission.CSRFToken}}">
+          <button type="submit" class="wb-btn" {{if .Boot.Disabled}}disabled{{end}}>上电(BMC)</button>
+        </form>
+        <form class="wb-pxe-inline" data-wb-bootop data-wb-bootop-kind="cycle">
+          <input type="hidden" name="csrf_token" value="{{.Admission.CSRFToken}}">
+          <button type="submit" class="wb-btn wb-btn--primary" {{if .Boot.Disabled}}disabled{{end}}>设启动项并上电</button>
+        </form>
+        <button type="button" class="wb-btn" id="pxe-boot-refresh">刷新</button>
+        <button type="button" class="wb-btn" id="pxe-boot-probe" title="只读：GET Redfish ComputerSystem，读电源状态与启动项，不改任何设置">刷新真实状态</button>
+        <button type="button" class="wb-btn" id="pxe-boot-mark-manual">标记为「已手动开机」</button>
+      </div>
+      <p class="wb-pxe-hint">
+        响应状态：未响应 → 已响应 → 已认领（仅统计任务创建后的请求）。手动指引：开机 → F12/F11/Esc → Network Boot → 变「已认领」即成功。
+        <br>「启动项 / 上电」默认是<strong>派生值</strong>（按是否备料 + 本次下发结果推算，不代表机器此刻的真实状态）；
+        点<strong>刷新真实状态</strong>会只读 BMC（Redfish 读电源状态与启动项）并覆盖为真实值，带读取时间；IPMI 资产暂不支持读回，会如实标「未读取」。
+        注意：Once 一次性，失败不重试；资产 MAC 与准入 MAC 不一致的行禁止下发。
+      </p>
+    </div>
+  </section>
+
+  <!-- ⑤ 任务与进度区：#pxe-tasks（引导阶段；轮询 every 5s，无自有定时器） -->
+  <section class="wb-pxe-section">
+    <h3 class="wb-pxe-section__title">⑤ 任务与进度</h3>
+    {{template "pxe_tasks.html" .TasksData}}
+  </section>
+</div>
+<script type="application/json" id="pxe-console-data">{{.ConsoleDataJSON}}</script>
+<script src="/static/pxe_console.js" defer></script>
+<script src="/static/pxe_admission.js" defer></script>

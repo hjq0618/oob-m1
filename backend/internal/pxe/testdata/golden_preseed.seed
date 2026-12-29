@@ -1,0 +1,32 @@
+# M4 自研 preseed 应答模板（Debian / Ubuntu 传统安装器）。
+# 自有许可证纯文本。所有敏感值一律占位符，本工具绝不内嵌真实口令/密钥/域凭据。
+
+d-i debian-installer/locale string en_US.UTF-8
+d-i keyboard-configuration/xkb-keymap select us
+d-i clock-setup/utc boolean true
+d-i time/zone string UTC
+
+d-i netcfg/choose_interface select auto
+d-i netcfg/disable_dhcp boolean true
+d-i netcfg/get_ipaddress string 127.0.0.1
+d-i netcfg/get_gateway string 127.0.0.1
+d-i netcfg/get_hostname string oob-node
+d-i netcfg/confirm_static boolean true
+
+d-i mirror/http/hostname string 127.0.0.1
+d-i mirror/http/directory string /iso/
+
+# 口令占位符：请客户自备，本工具不提供真实口令。
+d-i passwd/root-password password __SET_BY_ADMIN__
+d-i passwd/root-password-again password __SET_BY_ADMIN__
+d-i user-setup/allow-password-weak boolean true
+
+d-i partman-auto/method string regular
+d-i partman/confirm boolean true
+d-i partman/confirm_nooverwrite boolean true
+
+tasksel tasksel/first multiselect standard
+d-i pkgsel/include string openssh-server
+d-i finish-install/reboot_in_progress note
+
+# 引导阶段完成后移交 OS；OS 内部安装进度本工具不可观测、不展示、不承诺。

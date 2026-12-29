@@ -1,0 +1,48 @@
+<!-- P-02 资产管理（统一合并页）/ E-04（UI §3.3）｜唯一根 id="page-assets"，由 #main 以 innerHTML 承载
+     Wave 1 合并页：一页内分区展示「概览统计」「资产列表」「CSV 导入」三个片段。
+     片段由服务端注入（template.HTML）：
+       .StatsHTML    = dashboard_stats 片段（E-03，含根 id="dashboard-stats"）
+       .FilterBarHTML= filter_bar 片段（含 #asset-filter）
+       .TableHTML    = asset_table 片段（含根 id="asset-table"）
+       .PanelHTML    = import_panel 片段（含根 id="import-panel"）
+       .Total / .EmptyHTML 同前。
+     保持现有 htmx 区域 id 不变：#dashboard-stats（手动刷新）、#asset-filter / #asset-table（筛选/分页）、#import-panel（导入）。
+     4 个固定挂载点（#form-slot / #dialog-slot / #import-report / #toast-stack）由 AppShell 放在 #main 之外，本页不重复定义。 -->
+<section id="page-assets" class="wb-page">
+  <div class="wb-page__head">
+    <div>
+      <h1 class="wb-page__title">资产管理</h1>
+      <p class="wb-page__subtitle" id="asset-total-line">共 {{.Total}} 台资产</p>
+    </div>
+    <div class="wb-toolbar">
+      <button type="button" class="wb-btn wb-btn--primary" hx-get="/ui/assets/new" hx-target="#form-slot" hx-swap="innerHTML" data-i18n="TXT.BTN_ADD">新增资产</button>
+      <button type="button" class="wb-btn" data-wb-goto-import data-i18n="TXT.BTN_IMPORT">导入 CSV</button>
+      <button type="button" class="wb-btn" hx-get="/ui/dashboard/stats" hx-target="#dashboard-stats" hx-swap="innerHTML" data-i18n="TXT.BTN_REFRESH">刷新统计</button>
+    </div>
+  </div>
+
+  <!-- 页内 tab：资产管理吸收「批量编排」，两个入口同处一个页面族，路径不变（/assets、/batch）。 -->
+  <nav class="wb-tabs" aria-label="资产管理子页">
+    <a class="wb-nav__link wb-nav__link--active" href="/assets" hx-get="/assets" hx-target="#main" hx-swap="innerHTML" hx-push-url="true">资产清单</a>
+    <a class="wb-nav__link" href="/batch" hx-get="/batch" hx-target="#main" hx-swap="innerHTML" hx-push-url="true">批量编排</a>
+  </nav>
+
+  <!-- 分区一：概览统计（E-03），手动刷新，无轮询 -->
+  <section class="wb-card" aria-labelledby="asset-stats-title">
+    <h2 class="wb-card__title" id="asset-stats-title">概览统计</h2>
+    <div id="dashboard-stats" class="wb-stats" aria-live="polite">{{if .StatsHTML}}{{.StatsHTML}}{{end}}</div>
+  </section>
+
+  <!-- 分区二：资产列表（筛选栏 + 表格 + 分页） -->
+  <section class="wb-card" aria-labelledby="asset-list-title">
+    <h2 class="wb-card__title" id="asset-list-title">资产列表</h2>
+    {{if .FilterBarHTML}}{{.FilterBarHTML}}{{end}}
+    <div id="asset-table" class="wb-table-region" data-wb-busy-region>{{if .TableHTML}}{{.TableHTML}}{{end}}</div>
+  </section>
+
+  <!-- 分区三：CSV 批量导入（C-13 / E-13 / E-14） -->
+  <section class="wb-card" aria-labelledby="asset-import-title">
+    <h2 class="wb-card__title" id="asset-import-title">CSV 批量导入</h2>
+    <div id="asset-import" class="wb-form-region">{{if .PanelHTML}}{{.PanelHTML}}{{end}}</div>
+  </section>
+</section>

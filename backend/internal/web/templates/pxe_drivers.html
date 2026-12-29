@@ -1,0 +1,88 @@
+<!-- C-PXE-DRV（第 3/5 项 Windows 驱动库）｜唯一根 id="pxe-drivers"
+     根 id 与 hx-target 同名，整体 outerHTML 替换；本片段挂在 /pxe-config 的介质导入区，
+     与 ISO 面板同一页装配，不新增整页。
+     口径：驱动包整包上传（.zip / .cab）→ 结构完整性校验（.inf / .sys / INF 声明文件）
+     → 适用性按当前 Windows 介质的检测 build 判定（✓ 精确 / △ 泛段 / ✗ 不适用 / 灰 未判定）；
+     注入范围按方案决定（全部 / 自定义子集 / 关闭），本页只管包与结构、适用性。
+     删除只能整包、软删到 .trash；「重新校验」只读重算，不动 boot/oobdrv/。 -->
+<div id="pxe-drivers" class="wb-pxe-region">
+  <div class="wb-card__head">
+    <div>
+      <h3 class="wb-card__title">Windows 驱动库（网卡 / 存储同库）</h3>
+      <p class="wb-card__intro">包放在 <span class="wb-mono">drivers/win/x64/&lt;包名&gt;/</span>；整包入库，注入范围由方案决定：方案里可选「全部注入」或「自定义注入（只带勾选的包）」，也可整体关闭（不启用即写 <span class="wb-mono">win_drivers_mode=off</span>）；真正加载时由 PnP 按硬件 ID 匹配。驱动不进 exe，随资产目录交付。</p>
+    </div>
+    <div class="wb-toolbar">
+      <button type="button" class="wb-btn wb-btn--sm" hx-post="/pxe/drivers/verify" hx-target="#pxe-drivers" hx-include="#pxe-drv-csrf, [data-wb-drv-filter]" hx-vals='{"name":""}' data-wb-submit title="对全部包只读重算结构 / 段 / 适用性，并刷新校验时间">重新校验全部</button>
+      <button type="button" class="wb-btn wb-btn--sm" hx-post="/pxe/drivers/list" hx-target="#pxe-drivers" hx-include="#pxe-drv-csrf, [data-wb-drv-filter]" data-wb-submit>刷新列表</button>
+    </div>
+  </div>
+
+  <form id="pxe-drv-form" class="wb-pxe-form" method="post" action="/pxe/drivers/import" enctype="multipart/form-data">
+    <input type="hidden" id="pxe-drv-csrf" name="csrf_token" value="{{.CSRFToken}}">
+    <div class="wb-form__grid">
+      <div class="wb-field">
+        <label class="wb-field__label" for="pxe-drv-file">驱动包</label>
+        <input class="wb-input" id="pxe-drv-file" type="file" name="file" accept=".zip,.cab">
+        <span class="wb-field__hint">.zip 直接解包；.cab 需系统 expand.exe（Windows 运行）。单包解包后不得超过 64 MB（WinPE 驱动要读进内存盘），同名包请先删除。</span>
+      </div>
+    </div>
+    <div class="wb-toolbar">
+      <button type="button" class="wb-btn wb-btn--primary" hx-post="/pxe/drivers/import" hx-target="#pxe-drivers" hx-include="#pxe-drv-form" hx-encoding="multipart/form-data" hx-indicator="#pxe-drv-progress" data-wb-submit>上传驱动包</button>
+    </div>
+    <p id="pxe-drv-progress" class="wb-pxe-hint htmx-indicator">正在解包并校验结构（.inf / .sys / INF 声明文件），完成后列表会自动刷新。</p>
+  </form>
+
+  <div class="wb-pxe-summary">
+    <span class="wb-pxe-summary__text" data-wb-drv-summary data-wb-drv-base="{{.Summary}}">{{.Summary}}</span>
+    {{if .MediaCount}}<span class="wb-badge wb-badge--neutral" title="适用性按全部已导入的 Windows 介质逐份判定：{{range .MediaLabels}}{{.}} {{end}}">已导入介质 {{.MediaCount}} 份</span>{{else}}<span class="wb-badge wb-badge--warning" title="没有已检出 build 的 Windows 介质：适用性一律显示「未判定」，先导入并在介质页确认版本">未导入 Windows 介质，适用性未判定</span>{{end}}
+    <!-- 搜索：驱动名 / INF 名 / 段名 / 适用系统版本（如 2019、17763、NTamd64.10.0）。
+         纯前端过滤（读每行的 data-wb-drv-hay），不再逐键发请求；关键词仍随 hx-vals 透传，
+         校验 / 删除后由服务端按同一词过滤并回填。 -->
+    <span class="wb-drv-search">
+      <input class="wb-input wb-input--sm" type="search" name="q" value="{{.Query}}"
+             data-wb-drv-filter
+             placeholder="搜索驱动名或适用版本（如 i40e / 2019 / 17763）"
+             aria-label="搜索驱动包">
+    </span>
+  </div>
+
+  {{$n := 0}}{{range .Items}}{{$n = add $n 1}}{{end}}
+  <div class="wb-table-wrap wb-table-wrap--compact">
+    <table class="wb-table wb-table--compact">
+      <thead><tr><th>驱动包</th><th>结构</th><th>适用性</th><th class="wb-col--narrow">硬件 ID</th><th class="wb-col--narrow">校验</th><th class="wb-col--narrow">操作</th></tr></thead>
+      <tbody>
+        {{range .Items}}
+        <tr data-wb-drv-hay="{{.SearchHay}}">
+          <td><span class="wb-mono" title="{{.Name}}">{{.Name}}</span><span class="wb-sub" title="{{.INFs}}">{{.Files}} 个文件 · {{.SizeText}}</span></td>
+          <td>
+            {{if .Valid}}<span class="wb-badge wb-badge--success">结构完整</span>{{else}}<span class="wb-badge wb-badge--danger">结构阻断</span>{{end}}
+            {{range .Problems}}<div class="wb-sub wb-ellipsis" title="{{.}}">{{.}}</div>{{end}}
+            {{range .Warnings}}<div class="wb-sub wb-ellipsis" title="{{.}}">⚠ {{.}}</div>{{end}}
+          </td>
+          <td>
+            {{if eq .TierClass "ok"}}<span class="wb-badge wb-badge--success" title="{{.TierDetail}}">{{.TierText}}</span>{{else if eq .TierClass "warn"}}<span class="wb-badge wb-badge--warning" title="{{.TierDetail}}">{{.TierText}}</span>{{else if eq .TierClass "bad"}}<span class="wb-badge wb-badge--danger" title="{{.TierDetail}}">{{.TierText}}</span>{{else}}<span class="wb-badge wb-badge--neutral" title="{{.TierDetail}}">{{.TierText}}</span>{{end}}
+<!-- 适用版本：逐个列出全部已导入介质里适配的版本（✓/△ 前缀），完整逐份结论走 title -->
+            <span class="wb-sub" title="{{.MediaFull}}">{{if .MediaLabels}}{{range .MediaLabels}}<span class="wb-drv-ver">{{.}}</span>{{end}}{{else}}{{.MediaText}}{{end}}</span>
+          </td>
+          <td>{{.HardwareIDCount}} 条<span class="wb-sub wb-nowrap" title="{{range .Sections}}{{.}} {{end}}">{{len .Sections}} 段</span></td>
+<!-- 校验时间两层：第一行日期（含年份），第二行时间（UTC）；完整值走 title -->
+          <td>{{if .VerifiedDate}}<span class="wb-mono wb-nowrap" title="{{.VerifiedFull}}">{{.VerifiedDate}}</span><span class="wb-sub wb-nowrap wb-muted">{{.VerifiedClock}}</span>{{else}}<span class="wb-muted">未校验</span>{{end}}</td>
+          <td>
+            <button type="button" class="wb-btn wb-btn--sm" hx-post="/pxe/drivers/verify" hx-target="#pxe-drivers" hx-include="#pxe-drv-csrf, [data-wb-drv-filter]" hx-vals='{"name":"{{.Name}}"}' data-wb-submit title="只读重算这个包的结构与适用性，刷新校验时间">校验</button>
+            <button type="button" class="wb-btn wb-btn--sm wb-btn--danger" hx-post="/pxe/drivers/delete" hx-target="#pxe-drivers" hx-include="#pxe-drv-csrf, [data-wb-drv-filter]" hx-vals='{"name":"{{.Name}}"}' hx-confirm="确认整包删除？包会移入 drivers/win/x64/.trash（可人工找回），在跑任务正在使用该包时会被拒绝。">删除</button>
+          </td>
+        </tr>
+        {{end}}
+        {{if eq $n 0}}
+        <tr><td colspan="6" class="wb-empty">{{if .Filtered}}没有匹配「{{.Query}}」的驱动包：清空搜索框或换个关键词（可按驱动名 / INF / 段名 / 适用版本搜）。{{else}}驱动库为空：上传 .zip 或 .cab 后此处列出每个包的结构与适用性{{end}}</td></tr>
+        {{else}}
+        <!-- 前端过滤到 0 行时的提示（默认隐藏，由 app.js 按搜索词显示/隐藏） -->
+        <tr data-wb-drv-nomatch hidden><td colspan="6" class="wb-empty">没有匹配「<span data-wb-drv-q></span>」的驱动包：清空搜索框或换个关键词（可按驱动名 / INF / 段名 / 适用版本搜）。</td></tr>
+        {{end}}
+      </tbody>
+    </table>
+  </div>
+
+  <p class="wb-pxe-hint">「适用性」逐份对比全部已导入的 Windows 介质：适配的版本会逐个列出（「✓」= INF 有该版本精确段，「△」= 只声明架构、没写版本约束）；「✗ 不适用」表示所有已导入介质都不匹配；「灰 未判定」表示还没有可检出 build 的 Windows 介质，或包内没有可用硬件 ID 段。重新校验会按当前全部介质重算并刷新校验时间。结构阻断（缺 .inf / 缺 .sys / 缺 .cat / 缺 INF 声明的源文件）的包不会被 WinPE 注入；缺 .cat 时 drvload 必然报 <span class="wb-mono">0xE000022F</span>（第三方 INF 无数字签名信息）。删除只做整包软删——逐个删文件会破坏 <span class="wb-mono">[SourceDisksFiles]</span> 完整性声明。</p>
+</div>
+

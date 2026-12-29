@@ -1,0 +1,23 @@
+<!-- P-01 仪表盘整页 / E-02（UI §3.2 / M-01）｜唯一根 id="page-dashboard"，由 #main 以 innerHTML 承载
+     4 项统计由 .StatsHTML（已渲染的 dashboard_stats 片段，template.HTML）注入，零跨文件 define。
+     ★ 统计不做自动轮询：E-03 仅由「刷新统计」按钮手动触发，无定时器、无 load 自动请求。
+     .EmptyHTML 为可选空态（资产总数 0 时由服务端渲染 EmptyState 片段）。 -->
+<section id="page-dashboard" class="wb-page">
+  <div class="wb-page__head">
+    <div>
+      <h1 class="wb-page__title">仪表盘</h1>
+      <p class="wb-page__subtitle">本机资产概览</p>
+    </div>
+    <button type="button" class="wb-btn" hx-get="/ui/dashboard/stats" hx-target="#dashboard-stats" hx-swap="innerHTML" data-i18n="TXT.BTN_REFRESH">刷新统计</button>
+  </div>
+
+  <div id="dashboard-stats" class="wb-stats" aria-live="polite">{{if .StatsHTML}}{{.StatsHTML}}{{end}}</div>
+
+  <div class="wb-toolbar">
+    <button type="button" class="wb-btn wb-btn--primary" hx-get="/ui/assets/new" hx-target="#form-slot" hx-swap="innerHTML" data-i18n="TXT.BTN_ADD">新增资产</button>
+    <button type="button" class="wb-btn" hx-get="/import" hx-target="#main" hx-swap="innerHTML" hx-push-url="true" data-i18n="TXT.BTN_IMPORT">导入 CSV</button>
+    <button type="button" class="wb-btn" hx-get="/assets" hx-target="#main" hx-swap="innerHTML" hx-push-url="true">查看全部资产</button>
+  </div>
+
+  {{if .EmptyHTML}}{{.EmptyHTML}}{{end}}
+</section>

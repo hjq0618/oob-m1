@@ -1,0 +1,64 @@
+#!ipxe
+# OOB-M1 Ubuntu preseed 引导菜单（随包生成，纯文本）。
+# 本菜单走 Debian Installer（d-i）+ preseed 通道，与 casper/cloud-init 的
+# autoinstall 菜单是两条独立链路：
+#   autoinstall : casper 内核 + url=<整盘 ISO> + ds=nocloud-net
+#   preseed     : d-i 内核 + auto=true priority=critical + preseed/url=<答案文件>
+# 关键区别：d-i 不认 casper 的 url=/ds=，也不再读 autoinstall.yaml；它只按
+# preseed/url 拉取答案文件，所以安装源（ISO 内的 deb 仓库）由 preseed 里的
+# mirror/http/hostname 指定，不在内核参数里拼 inst.repo/inst.stage2。
+#
+# 网络：DHCP 模式下注入 ip=dhcp；静态模式下注入内核 ip= 形式参数，并由
+# preseed 里的 netcfg 静态项再次确认（避免网络没起来时拉不到答案文件）。
+#
+# 所有 / 、： 等字符只出现在已校验的组件里（substitute 之前由 ipxeSafe 与
+# validateCompositeValue 校验 BASE_URL / KERNEL / INITRD / ANSWER）。
+#
+# 进入安装项后固定 5 秒倒计时，可按 Ctrl-B 进 shell 排查。
+:start
+menu OOB-M1 Ubuntu preseed: @@OS_TYPE@@ @@OS_VERSION@@  mac ${net0/mac}  target @@TARGET_IP@@
+item --gap -- ------------------------------------------------
+item local          Boot from local disk (default, safe)
+item linux_install  Install Ubuntu @@OS_VERSION@@ (preseed) - ERASES TARGET DISK
+item shell          iPXE shell
+# --timeout 单位是 1/100 秒；3000 = 30 秒，默认停在本机硬盘引导。
+choose --default local --timeout 3000 selected || goto local
+goto ${selected}
+
+:local
+# UEFI: sanboot only drives BIOS INT13 - hand back to firmware boot order.
+iseq ${platform} efi || goto local_bios
+exit
+:local_bios
+sanboot --drive 0x80 || exit
+
+:linux_install
+@@INSTALL_SOURCE_NOTE@@
+echo Starting in 5s - Ctrl-B for shell, power off to abort
+sleep 5
+kernel @@BASE_URL@@@@KERNEL@@
+initrd @@BASE_URL@@@@INITRD@@
+# d-i 的自动安装开关是 auto=true priority=critical；答案文件走 preseed/url。
+# console=tty0 保证图形/串口两种现场都能看到安装进度。
+imgargs vmlinuz @@IMGARGS_NET@@ auto=true priority=critical preseed/url=@@BASE_URL@@@@ANSWER@@ locale=en_US.UTF-8 keyboard-configuration/xkb-keymap=us console=tty0
+# UEFI: iPXE's EFI linux loader does not hand initrd over via boot_params; the kernel
+# must be told the initrd name on its command line, otherwise it panics with
+# "No filesystem could mount root". BIOS keeps the plain imgargs above.
+iseq ${platform} efi || goto boot_now
+imgargs vmlinuz @@IMGARGS_NET@@ auto=true priority=critical preseed/url=@@BASE_URL@@@@ANSWER@@ locale=en_US.UTF-8 keyboard-configuration/xkb-keymap=us console=tty0 initrd=initrd.img
+
+:boot_now
+boot || goto failed
+goto done
+
+:shell
+shell
+goto start
+
+:failed
+echo Boot failed: check install media and OOB-M1 service status.
+prompt Press any key to return to the menu... || goto start
+goto start
+
+:done
+exit

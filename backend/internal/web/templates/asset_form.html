@@ -1,0 +1,118 @@
+<!-- C-09 AssetForm（UI §8.1 / E-07 / E-08 / E-09 / E-10）｜唯一根 id="form-slot"
+     新增与编辑共用；写操作 hx-post（E-09 /assets 或 E-10 /assets/{id}/update），绝不用 GET。
+     ★ 字段名严格用 group（不是 asset_group）；9 个可写业务字段：
+       name / bmc_ip / protocol / vendor / username / password / group / port / tags。
+     ★ password 的 value 恒为空（新增与编辑、校验失败重渲染均如此）；
+       编辑态 placeholder 为冻结原文「留空表示不修改」；无「显示密码」；autocomplete="new-password"。
+     ★ 只读 6 字段（id / has_credential / probe_status / last_probe_at / created_at / updated_at）
+       一律静态文本，不生成 input/select，不参与提交；完全不渲染任何口令值或密文。
+     ★ protocol 固定 IPMI / Redfish；port 可空（0 视为空）；tags 英文分号 ; 分隔。
+     校验失败：口令框恒空、非口令字段由服务端回填、就近展示字段错误 + 顶部摘要 + aria-invalid/aria-describedby。
+     csrf_token 隐藏字段随每次渲染重新下发（DEC-03）；提交锁由 app.js 双路径解锁。 -->
+<div id="form-slot" class="wb-form-slot">
+  <form id="asset-form" class="wb-form" method="post" action="{{.FormAction}}"
+        hx-post="{{.FormAction}}" hx-target="#form-slot" hx-swap="innerHTML" data-wb-busy-region>
+    <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+
+    {{if .ErrorSummary}}<div class="wb-error-summary" role="alert">{{.ErrorSummary}}</div>{{end}}
+
+    <div class="wb-form__section">
+      <h3 class="wb-form__section-title">基本信息</h3>
+      <div class="wb-form__grid">
+        <div class="wb-form__field">
+          <label class="wb-field__label" for="asset-name">名称 <span class="wb-form__required">*</span></label>
+          <input class="wb-input" type="text" id="asset-name" name="name" value="{{.Name}}" maxlength="64" required autocomplete="off" aria-describedby="error-name"{{with .Errors}}{{if index . "name"}} aria-invalid="true"{{end}}{{end}}>
+          {{with .Errors}}{{with index . "name"}}<p id="error-name" class="wb-field-error" role="alert">{{.}}</p>{{end}}{{end}}
+        </div>
+        <div class="wb-form__field">
+          <label class="wb-field__label" for="asset-bmc-ip">BMC IP <span class="wb-form__required">*</span></label>
+          <input class="wb-input wb-mono" type="text" id="asset-bmc-ip" name="bmc_ip" value="{{.BmcIP}}" required inputmode="text" autocomplete="off" spellcheck="false" aria-describedby="error-bmc_ip"{{with .Errors}}{{if index . "bmc_ip"}} aria-invalid="true"{{end}}{{end}}>
+          {{with .Errors}}{{with index . "bmc_ip"}}<p id="error-bmc_ip" class="wb-field-error" role="alert">{{.}}</p>{{end}}{{end}}
+        </div>
+        <div class="wb-form__field">
+          <label class="wb-field__label" for="asset-protocol">协议 <span class="wb-form__required">*</span></label>
+          <select class="wb-select" id="asset-protocol" name="protocol" required aria-describedby="error-protocol"{{with .Errors}}{{if index . "protocol"}} aria-invalid="true"{{end}}{{end}}>
+            <option value="">请选择</option>
+            <option value="IPMI"{{if eq .Protocol "IPMI"}} selected{{end}}>IPMI</option>
+            <option value="Redfish"{{if eq .Protocol "Redfish"}} selected{{end}}>Redfish</option>
+          </select>
+          {{with .Errors}}{{with index . "protocol"}}<p id="error-protocol" class="wb-field-error" role="alert">{{.}}</p>{{end}}{{end}}
+        </div>
+        <div class="wb-form__field">
+          <label class="wb-field__label" for="asset-vendor">厂商</label>
+          <input class="wb-input" type="text" id="asset-vendor" name="vendor" value="{{.Vendor}}" maxlength="64" autocomplete="off" aria-describedby="error-vendor"{{with .Errors}}{{if index . "vendor"}} aria-invalid="true"{{end}}{{end}}>
+          {{with .Errors}}{{with index . "vendor"}}<p id="error-vendor" class="wb-field-error" role="alert">{{.}}</p>{{end}}{{end}}
+        </div>
+        <div class="wb-form__field">
+          <label class="wb-field__label" for="asset-port">端口（可空）</label>
+          <input class="wb-input" type="number" id="asset-port" name="port" min="1" max="65535" value="{{if .Port}}{{.Port}}{{end}}" aria-describedby="error-port"{{with .Errors}}{{if index . "port"}} aria-invalid="true"{{end}}{{end}}>
+          {{with .Errors}}{{with index . "port"}}<p id="error-port" class="wb-field-error" role="alert">{{.}}</p>{{end}}{{end}}
+        </div>
+      </div>
+    </div>
+
+    <div class="wb-form__section">
+      <h3 class="wb-form__section-title">归属</h3>
+      <div class="wb-form__grid">
+        <div class="wb-form__field">
+          <label class="wb-field__label" for="asset-group">分组</label>
+          <select class="wb-select" id="asset-group" name="group" aria-describedby="error-group"{{with .Errors}}{{if index . "group"}} aria-invalid="true"{{end}}{{end}}>
+            <option value="">未分组</option>
+            {{with .Options}}{{range .Groups}}<option value="{{.}}"{{if eq . $.Group}} selected{{end}}>{{.}}</option>{{end}}{{end}}
+          </select>
+          {{with .Errors}}{{with index . "group"}}<p id="error-group" class="wb-field-error" role="alert">{{.}}</p>{{end}}{{end}}
+        </div>
+        <div class="wb-form__field">
+          <label class="wb-field__label" for="asset-tags">标签</label>
+          <input class="wb-input" type="text" id="asset-tags" name="tags" value="{{.Tags}}" autocomplete="off" aria-describedby="tags-hint error-tags"{{with .Errors}}{{if index . "tags"}} aria-invalid="true"{{end}}{{end}}>
+          <span class="wb-field__hint" id="tags-hint">多个标签用英文分号 ; 分隔</span>
+          {{with .Errors}}{{with index . "tags"}}<p id="error-tags" class="wb-field-error" role="alert">{{.}}</p>{{end}}{{end}}
+        </div>
+      </div>
+    </div>
+
+    <div class="wb-form__section">
+      <h3 class="wb-form__section-title">凭据</h3>
+      <div class="wb-form__grid">
+        <div class="wb-form__field">
+          <label class="wb-field__label" for="asset-username">账号</label>
+          <input class="wb-input" type="text" id="asset-username" name="username" value="{{.Username}}" maxlength="64" autocomplete="off" spellcheck="false" aria-describedby="error-username"{{with .Errors}}{{if index . "username"}} aria-invalid="true"{{end}}{{end}}>
+          {{with .Errors}}{{with index . "username"}}<p id="error-username" class="wb-field-error" role="alert">{{.}}</p>{{end}}{{end}}
+        </div>
+        <div class="wb-form__field" id="credential-field">
+          <label class="wb-field__label" for="asset-password">口令</label>
+          <input class="wb-input" type="password" id="asset-password" name="password" value="" maxlength="256" autocomplete="new-password" spellcheck="false"{{if eq .Mode "edit"}} placeholder="留空表示不修改" aria-describedby="credential-hint error-password"{{else}} aria-describedby="error-password"{{end}}{{with .Errors}}{{if index . "password"}} aria-invalid="true"{{end}}{{end}}>
+          {{if eq .Mode "edit"}}
+          <div class="wb-credential__row">
+            <span class="wb-field__hint">凭据状态</span>
+            <span class="wb-badge{{if .HasCredential}} wb-badge--success{{else}} wb-badge--neutral{{end}}">{{if .HasCredential}}已设置{{else}}未设置{{end}}</span>
+          </div>
+          <span class="wb-field__hint" id="credential-hint" data-i18n="TXT.CRED_HINT">留空即保持原凭据不变</span>
+          {{end}}
+          {{with .Errors}}{{with index . "password"}}<p id="error-password" class="wb-field-error" role="alert">{{.}}</p>{{end}}{{end}}
+        </div>
+      </div>
+    </div>
+
+    {{if eq .Mode "edit"}}
+    <div class="wb-form__section">
+      <h3 class="wb-form__section-title">只读信息</h3>
+      <div class="wb-readonly">
+        <div>ID：<span class="wb-readonly__value wb-mono">{{.ID}}</span></div>
+        <div>凭据：<span class="wb-readonly__value">{{if .HasCredential}}已设置{{else}}未设置{{end}}</span></div>
+        <div>探活：<span class="wb-readonly__value">{{.ProbeStatus}}</span></div>
+        <div>上次探活：<span class="wb-readonly__value wb-mono">{{.LastProbeAt}}</span></div>
+        <div>创建：<span class="wb-readonly__value wb-mono">{{.CreatedAt}}</span></div>
+        <div>更新：<span class="wb-readonly__value wb-mono">{{.UpdatedAt}}</span></div>
+      </div>
+    </div>
+    {{end}}
+
+    <div id="form-actions" class="wb-form__actions">
+      <button type="button" class="wb-btn" data-wb-clear-slot="form-slot" data-i18n="TXT.BTN_CANCEL">取消</button>
+      <button type="submit" class="wb-btn wb-btn--primary" data-wb-submit>
+        <span data-wb-label data-i18n="TXT.BTN_SAVE">保存</span>
+      </button>
+    </div>
+  </form>
+</div>
